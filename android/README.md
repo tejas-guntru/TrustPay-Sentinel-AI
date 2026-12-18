@@ -24,6 +24,18 @@ The preview APK was compiled directly with SDK `aapt2`, `javac`, D8, zipalign an
 - English, Telugu and Hindi warning text, Android TTS voice attempt, and replayable four-step onboarding.
 - A local-only FastAPI connection option for the existing backend.
 
+## Expanded input screens (v0.2.0)
+
+- R1: manual UPI validation, amount, note, detailed intent, source, context, claimed sender and native document-picker options for QR image, screenshot and invoice.
+- R2: history is collected automatically by R1; no duplicate customer form. Illustrative graph and the required evaluation inputs remain labeled previews.
+- R3: related request selection, complaint category, description, date/time picker, amount requested, simulated loss, conditional transaction reference, optional phone/message, evidence selection and consent. The output is a local fictional draft only.
+- R4: sign-in/registration validation preview, investigator review inputs and administrator inputs. Credentials are not sent or saved; no real roles or permissions are granted.
+- R5: English, Telugu and Hindi warning preview, enable/disable voice, speech speed, text size and replayable onboarding. Preferences persist locally.
+- Innovations: signed-invoice input and appeal input previews. No cryptographic or case verification is performed.
+- NFR: developer-only configuration and evaluation input preview; no tests are run from the app.
+
+File selection uses Android's system document picker and only shows the selected filename. It does not read, upload, decode, OCR, or verify document contents. QR decoding remains pending, so a manually entered fictional UPI ID is required. The optional existing FastAPI connection still uses its starter request schema; extra native input metadata does not turn the scaffold into a complete detection system.
+
 ## Optional FastAPI backend
 
 The APK works offline by default. To test the existing repository backend on an Android Studio emulator, start it in PowerShell:
