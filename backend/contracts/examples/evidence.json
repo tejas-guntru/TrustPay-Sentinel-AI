@@ -1,0 +1,8 @@
+{
+  "evidence_id": "fixture",
+  "evidence_type": "indicator",
+  "source_type": "synthetic_fixture",
+  "source_reference": "fixture",
+  "sanitized_description": "Synthetic fixture only",
+  "verification_status": "unverified"
+}

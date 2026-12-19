@@ -1,0 +1,35 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "evidence_reference": {
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+      "title": "Evidence Reference",
+      "type": "string"
+    },
+    "extraction_metadata": {
+      "anyOf": [
+        {
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Extraction Metadata"
+    },
+    "sanitized_extracted_text": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Sanitized Extracted Text",
+      "type": "string"
+    }
+  },
+  "required": [
+    "sanitized_extracted_text",
+    "evidence_reference"
+  ],
+  "title": "Screenshot",
+  "type": "object"
+}

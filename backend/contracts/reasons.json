@@ -1,0 +1,17 @@
+{
+  "AMOUNT_ESCALATION": "reason.amount_escalation",
+  "CREDENTIAL_REQUEST": "reason.credential_request",
+  "INSUFFICIENT_EVIDENCE": "reason.insufficient_evidence",
+  "MODEL_UNAVAILABLE": "reason.model_unavailable",
+  "PAYMENT_CONFIRMATION_UNVERIFIED": "reason.payment_confirmation_unverified",
+  "PAYMENT_INTENT_CONTRADICTION": "reason.payment_intent_contradiction",
+  "PAYMENT_PURPOSE_MISMATCH": "reason.payment_purpose_mismatch",
+  "RECIPIENT_IDENTITY_MISMATCH": "reason.recipient_identity_mismatch",
+  "REPEATED_PAYMENT_REQUEST": "reason.repeated_payment_request",
+  "SECRECY_REQUEST": "reason.secrecy_request",
+  "SUSPICIOUS_QR_CONTENT": "reason.suspicious_qr_content",
+  "SUSPICIOUS_URGENCY": "reason.suspicious_urgency",
+  "SUSPICIOUS_URL": "reason.suspicious_url",
+  "UNKNOWN_RECIPIENT": "reason.unknown_recipient",
+  "UNUSUAL_AMOUNT": "reason.unusual_amount"
+}

@@ -1,0 +1,9 @@
+{
+  "intervention_type": "contextual_warning",
+  "recommendation_status": "pending",
+  "warning_message": "Synthetic fixture only",
+  "verification_questions": [],
+  "recommended_action": "verify_recipient",
+  "evidence_references": [],
+  "requires_user_confirmation": true
+}

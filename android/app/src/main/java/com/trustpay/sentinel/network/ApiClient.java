@@ -1,10 +1,10 @@
 package com.trustpay.sentinel.network;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.Strictness;
 import com.google.gson.JsonObject;
 import com.trustpay.sentinel.models.AnalysisRequest;
+import com.trustpay.sentinel.models.AnalysisResponse;
+import com.trustpay.sentinel.models.ApiError;
+import com.trustpay.sentinel.models.Wire;
 import org.json.JSONObject;
 import org.json.JSONArray;
 import java.io.*;
@@ -15,7 +15,6 @@ import java.util.UUID;
 
 /** One cancellable call (or one health/readiness pair). No redirects or application retries. */
 public final class ApiClient {
-    private static final Gson JSON = new GsonBuilder().setStrictness(Strictness.STRICT).create();
     private final String origin;
     private final int readTimeout;
     private volatile HttpURLConnection active;
@@ -46,10 +45,12 @@ public final class ApiClient {
 
     public JSONObject analyze(AnalysisRequest request) throws ApiException {
         try {
-            JSONObject result = exchange("analyze", request.json().toString().getBytes(StandardCharsets.UTF_8));
+            JSONObject result = exchange("analyze", request.versionOne().getBytes(StandardCharsets.UTF_8));
             return result.put("source", "Backend analysis").put("upi_id", request.upi)
                     .put("amount", java.math.BigDecimal.valueOf(request.paise, 2))
                     .put("amount_minor_units", request.paise);
+        } catch (IllegalArgumentException e) {
+            throw ApiException.http(422);
         } catch (org.json.JSONException e) {
             throw ApiException.invalid();
         }
@@ -74,10 +75,11 @@ public final class ApiClient {
                 try (OutputStream out = c.getOutputStream()) { out.write(body); }
             }
             int code = c.getResponseCode();
-            if (code != 200 && !(code == 501 && path.equals("analyze"))
+            boolean fieldError = body!=null && (code==400 || code==413 || code==415 || code==422);
+            if (!fieldError && code != 200 && !(code == 501 && path.equals("analyze"))
                     && !(code == 503 && path.equals("ready"))) throw ApiException.http(code);
             InputStream stream = code >= 400 ? c.getErrorStream() : c.getInputStream();
-            if (stream == null) throw ApiException.invalid();
+            if (stream == null) throw fieldError ? ApiException.http(code) : ApiException.invalid();
             try (InputStream in = stream; ByteArrayOutputStream buf = new ByteArrayOutputStream()) {
                 byte[] block = new byte[2048];
                 int n;
@@ -86,7 +88,19 @@ public final class ApiClient {
                     buf.write(block, 0, n);
                 }
                 String data = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(buf.toByteArray())).toString();
-                return parse(path, code, data);
+                if (fieldError) {
+                    try {
+                        ApiError error=Wire.parse(Wire.read(data),ApiError.class);
+                        if ("INVALID_AMOUNT".equals(error.error_code))
+                            throw new ApiException("Enter a valid payment amount.", false);
+                    } catch (RuntimeException malformed) {
+                        // A malformed validation response must never enable local fallback.
+                        throw ApiException.http(code);
+                    }
+                    throw ApiException.http(code);
+                }
+                return parse(path, code, data, body == null ? null :
+                        Wire.read(new String(body,StandardCharsets.UTF_8)).get("client_request_id").getAsString());
             }
         } catch (SocketTimeoutException e) {
             throw new ApiException("Connection timed out. Retry or use local rules.", true);
@@ -112,8 +126,21 @@ public final class ApiClient {
     }
 
     static JSONObject parse(String path, int code, String raw) throws ApiException {
+        return parse(path,code,raw,null);
+    }
+
+    private static JSONObject parse(String path,int code,String raw,String expectedId) throws ApiException {
         try {
-            JsonObject parsed = JSON.fromJson(raw, JsonObject.class);
+            JsonObject parsed = Wire.read(raw);
+            if ("analyze".equals(path) && "1.0".equals(parsed.get("schema_version").getAsString())) {
+                AnalysisResponse r=Wire.parse(parsed,AnalysisResponse.class);
+                require("backend".equals(r.analysis_source));
+                require(expectedId==null || expectedId.equals(r.client_request_id));
+                if (code==501 && "analysis_unavailable".equals(r.status)) throw ApiException.http(501);
+                require(code==200 && "completed".equals(r.status));
+                return r.completedResult();
+            }
+            require(expectedId==null);
             require(parsed != null && raw.trim().startsWith("{"));
             JSONObject o = new JSONObject(parsed.toString());
             String status = text(o,"status");

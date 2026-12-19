@@ -1,0 +1,65 @@
+{
+  "properties": {
+    "analysis_source": {
+      "const": "backend",
+      "default": "backend",
+      "title": "Analysis Source",
+      "type": "string"
+    },
+    "confidence": {
+      "default": null,
+      "title": "Confidence",
+      "type": "null"
+    },
+    "message": {
+      "default": "Request validated. Backend fraud detection is not yet available.",
+      "title": "Message",
+      "type": "string"
+    },
+    "reasons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+    },
+    "recommended_action": {
+      "const": "insufficient_information",
+      "default": "insufficient_information",
+      "title": "Recommended Action",
+      "type": "string"
+    },
+    "request_id": {
+      "title": "Request Id",
+      "type": "string"
+    },
+    "risk_level": {
+      "const": "unknown",
+      "default": "unknown",
+      "title": "Risk Level",
+      "type": "string"
+    },
+    "risk_score": {
+      "default": null,
+      "title": "Risk Score",
+      "type": "null"
+    },
+    "schema_version": {
+      "const": "0.1",
+      "default": "0.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "status": {
+      "const": "analysis_unavailable",
+      "default": "analysis_unavailable",
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "request_id"
+  ],
+  "title": "Unavailable",
+  "type": "object"
+}

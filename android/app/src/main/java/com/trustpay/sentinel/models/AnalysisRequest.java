@@ -3,6 +3,11 @@ package com.trustpay.sentinel.models;
 import org.json.JSONObject;
 import org.json.JSONException;
 import java.math.BigDecimal;
+import java.util.Date;
+import java.util.TimeZone;
+import java.util.Locale;
+import java.text.SimpleDateFormat;
+import com.google.gson.JsonObject;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -42,6 +47,45 @@ public final class AnalysisRequest {
         this.version = version;
     }
 
+    public String clientRequestId() { return id; }
+
+    /** Convert a validated, flat 0.1 request without manufacturing a capture time. */
+    public static JsonObject upgrade(JsonObject flat) {
+        Wire.check("AnalysisRequest",flat);
+        JsonObject current=flat.deepCopy();
+        JsonObject payload=new JsonObject();
+        for(String key:new String[]{"upi_id","amount_minor_units","currency","note","intent"})
+            payload.add(key,current.remove(key));
+        current.add("payload",payload);
+        current.addProperty("schema_version","1.0");
+        current.add("input_source",current.getAsJsonObject("context").get("source"));
+        return current;
+    }
+
+    public static InputPayload parseEnvelope(String body) {
+        JsonObject envelope=Wire.read(body);
+        Wire.require(envelope.has("schema_version") && envelope.get("schema_version").isJsonPrimitive());
+        if("0.1".equals(envelope.get("schema_version").getAsString())) envelope=upgrade(envelope);
+        Wire.check("InputEnvelope",envelope);
+        Wire.require("manual_payment".equals(envelope.get("input_type").getAsString()));
+        Wire.require(envelope.get("input_source").equals(envelope.getAsJsonObject("context").get("source")));
+        JsonObject payload=envelope.getAsJsonObject("payload");
+        Wire.check("ManualPayment",payload);
+        return new com.google.gson.Gson().fromJson(payload,InputPayload.class);
+    }
+
+    public String versionOne() throws JSONException {
+        JsonObject current=upgrade(Wire.read(json().toString()));
+        SimpleDateFormat format=new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.ROOT);
+        format.setTimeZone(TimeZone.getTimeZone("UTC"));
+        current.addProperty("captured_at",format.format(new Date(capturedAt)));
+        Wire.check("InputEnvelope",current);
+        return current.toString();
+    }
+
+    private final long capturedAt=System.currentTimeMillis();
+
+    /** Retained for existing 0.1 callers. */
     public JSONObject json() throws JSONException {
         return new JSONObject().put("schema_version", "0.1").put("client_request_id", id)
             .put("input_type", "manual_payment").put("upi_id", upi)

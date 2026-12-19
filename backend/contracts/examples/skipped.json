@@ -1,0 +1,17 @@
+{
+  "model_id": "fixture",
+  "model_name": "Synthetic fixture",
+  "model_version": "test-fixture",
+  "execution_status": "skipped",
+  "risk_score": null,
+  "confidence": null,
+  "risk_level": "unknown",
+  "evidence_sufficiency": "unknown",
+  "reason_codes": [
+    "MODEL_UNAVAILABLE"
+  ],
+  "evidence_references": [],
+  "execution_time_ms": 12,
+  "error_code": null,
+  "warnings": []
+}

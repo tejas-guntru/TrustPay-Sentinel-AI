@@ -1,0 +1,51 @@
+{
+  "$defs": {
+    "Language": {
+      "enum": [
+        "en",
+        "te",
+        "hi"
+      ],
+      "title": "Language",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "consent_reference": {
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+      "title": "Consent Reference",
+      "type": "string"
+    },
+    "language": {
+      "$ref": "#/$defs/Language"
+    },
+    "sanitized_transcript": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Sanitized Transcript",
+      "type": "string"
+    },
+    "transcription_confidence": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Transcription Confidence"
+    }
+  },
+  "required": [
+    "sanitized_transcript",
+    "language",
+    "consent_reference"
+  ],
+  "title": "VoiceTranscript",
+  "type": "object"
+}

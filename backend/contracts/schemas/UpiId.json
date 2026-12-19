@@ -1,0 +1,31 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "declared_recipient_name": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Declared Recipient Name"
+    },
+    "identifier": {
+      "maxLength": 100,
+      "minLength": 1,
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*@[a-zA-Z0-9][a-zA-Z0-9.-]*$",
+      "title": "Identifier",
+      "type": "string"
+    }
+  },
+  "required": [
+    "identifier"
+  ],
+  "title": "UpiId",
+  "type": "object"
+}

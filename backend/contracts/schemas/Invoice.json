@@ -1,0 +1,76 @@
+{
+  "$defs": {
+    "InvoiceFields": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "invoice_reference": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Invoice Reference"
+        }
+      },
+      "required": [
+        "description"
+      ],
+      "title": "InvoiceFields",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "amount_minor_units": {
+      "maximum": 100000000,
+      "minimum": 1,
+      "title": "Amount Minor Units",
+      "type": "integer"
+    },
+    "currency": {
+      "const": "INR",
+      "title": "Currency",
+      "type": "string"
+    },
+    "evidence_reference": {
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+      "title": "Evidence Reference",
+      "type": "string"
+    },
+    "extracted_fields": {
+      "$ref": "#/$defs/InvoiceFields"
+    },
+    "merchant_reference": {
+      "anyOf": [
+        {
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Merchant Reference"
+    }
+  },
+  "required": [
+    "extracted_fields",
+    "amount_minor_units",
+    "currency",
+    "evidence_reference"
+  ],
+  "title": "Invoice",
+  "type": "object"
+}

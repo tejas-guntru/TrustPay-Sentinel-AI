@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "request_id": "synthetic-server-request",
+  "client_request_id": "synthetic-request-001",
+  "status": "analysis_unavailable",
+  "analysis_source": "backend",
+  "assessment": null,
+  "model_outputs": [
+    {
+      "model_id": "fixture",
+      "model_name": "Synthetic fixture",
+      "model_version": "test-fixture",
+      "execution_status": "completed",
+      "risk_score": 85,
+      "confidence": 0.91,
+      "risk_level": "high",
+      "evidence_sufficiency": "sufficient",
+      "reason_codes": [
+        "PAYMENT_INTENT_CONTRADICTION"
+      ],
+      "evidence_references": [],
+      "execution_time_ms": 12,
+      "error_code": null,
+      "warnings": []
+    }
+  ],
+  "interventions": [],
+  "warnings": [
+    "MODEL_UNAVAILABLE"
+  ],
+  "message": "Request validated. Backend fraud detection is not yet available.",
+  "processing_time_ms": 4
+}

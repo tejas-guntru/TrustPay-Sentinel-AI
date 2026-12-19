@@ -1,0 +1,196 @@
+{
+  "$defs": {
+    "ExtractedFeature": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confidence"
+        },
+        "extracted_at": {
+          "format": "date-time",
+          "title": "Extracted At",
+          "type": "string"
+        },
+        "extraction_method": {
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "title": "Extraction Method",
+          "type": "string"
+        },
+        "extractor_version": {
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}$",
+          "title": "Extractor Version",
+          "type": "string"
+        },
+        "feature_name": {
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "title": "Feature Name",
+          "type": "string"
+        },
+        "feature_type": {
+          "enum": [
+            "boolean",
+            "integer",
+            "decimal",
+            "string",
+            "structured"
+          ],
+          "title": "Feature Type",
+          "type": "string"
+        },
+        "feature_value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "exclusiveMaximum": 9223372036854775808,
+              "minimum": -9223372036854775808,
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/StructuredValue"
+            }
+          ],
+          "title": "Feature Value"
+        },
+        "source_reference": {
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "title": "Source Reference",
+          "type": "string"
+        }
+      },
+      "required": [
+        "feature_name",
+        "feature_type",
+        "feature_value",
+        "extraction_method",
+        "extractor_version",
+        "confidence",
+        "source_reference",
+        "extracted_at"
+      ],
+      "title": "ExtractedFeature",
+      "type": "object"
+    },
+    "StructuredValue": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "title": "Label",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "exclusiveMaximum": 9223372036854775808,
+                "minimum": -9223372036854775808,
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              }
+            ]
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "values"
+      ],
+      "title": "StructuredValue",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "extraction_status": {
+      "enum": [
+        "completed",
+        "partial",
+        "failed",
+        "skipped"
+      ],
+      "title": "Extraction Status",
+      "type": "string"
+    },
+    "feature_schema_version": {
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}$",
+      "title": "Feature Schema Version",
+      "type": "string"
+    },
+    "features": {
+      "items": {
+        "$ref": "#/$defs/ExtractedFeature"
+      },
+      "maxItems": 64,
+      "title": "Features",
+      "type": "array"
+    },
+    "input_reference": {
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+      "title": "Input Reference",
+      "type": "string"
+    },
+    "missing_features": {
+      "items": {
+        "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Missing Features",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "maxLength": 500,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 16,
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "input_reference",
+    "feature_schema_version",
+    "features",
+    "extraction_status",
+    "missing_features",
+    "warnings"
+  ],
+  "title": "ExtractedFeatureSet",
+  "type": "object"
+}

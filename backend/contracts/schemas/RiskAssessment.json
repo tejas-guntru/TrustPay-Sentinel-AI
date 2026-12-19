@@ -1,0 +1,304 @@
+{
+  "$defs": {
+    "Action": {
+      "enum": [
+        "proceed_with_caution",
+        "verify_recipient",
+        "verify_payment_purpose",
+        "contact_trusted_person",
+        "recommend_cancellation",
+        "report_suspicious_activity",
+        "insufficient_information"
+      ],
+      "title": "Action",
+      "type": "string"
+    },
+    "ExecutionStatus": {
+      "enum": [
+        "completed",
+        "skipped",
+        "failed",
+        "insufficient_evidence"
+      ],
+      "title": "ExecutionStatus",
+      "type": "string"
+    },
+    "ModelOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confidence"
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error Code"
+        },
+        "evidence_references": {
+          "items": {
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Evidence References",
+          "type": "array"
+        },
+        "evidence_sufficiency": {
+          "$ref": "#/$defs/Sufficiency"
+        },
+        "execution_status": {
+          "$ref": "#/$defs/ExecutionStatus"
+        },
+        "execution_time_ms": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Execution Time Ms",
+          "type": "integer"
+        },
+        "model_id": {
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_name": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Model Name",
+          "type": "string"
+        },
+        "model_version": {
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}$",
+          "title": "Model Version",
+          "type": "string"
+        },
+        "reason_codes": {
+          "items": {
+            "$ref": "#/$defs/ReasonCode"
+          },
+          "maxItems": 15,
+          "title": "Reason Codes",
+          "type": "array"
+        },
+        "risk_level": {
+          "$ref": "#/$defs/RiskLevel"
+        },
+        "risk_score": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Risk Score"
+        },
+        "warnings": {
+          "items": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "model_id",
+        "model_name",
+        "model_version",
+        "execution_status",
+        "risk_score",
+        "confidence",
+        "risk_level",
+        "evidence_sufficiency",
+        "reason_codes",
+        "evidence_references",
+        "execution_time_ms",
+        "error_code",
+        "warnings"
+      ],
+      "title": "ModelOutput",
+      "type": "object"
+    },
+    "ReasonCode": {
+      "enum": [
+        "PAYMENT_INTENT_CONTRADICTION",
+        "SUSPICIOUS_URGENCY",
+        "SECRECY_REQUEST",
+        "CREDENTIAL_REQUEST",
+        "UNKNOWN_RECIPIENT",
+        "UNUSUAL_AMOUNT",
+        "RECIPIENT_IDENTITY_MISMATCH",
+        "SUSPICIOUS_QR_CONTENT",
+        "SUSPICIOUS_URL",
+        "PAYMENT_CONFIRMATION_UNVERIFIED",
+        "REPEATED_PAYMENT_REQUEST",
+        "AMOUNT_ESCALATION",
+        "PAYMENT_PURPOSE_MISMATCH",
+        "INSUFFICIENT_EVIDENCE",
+        "MODEL_UNAVAILABLE"
+      ],
+      "title": "ReasonCode",
+      "type": "string"
+    },
+    "RiskLevel": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical",
+        "unknown"
+      ],
+      "title": "RiskLevel",
+      "type": "string"
+    },
+    "Sufficiency": {
+      "enum": [
+        "sufficient",
+        "limited",
+        "insufficient",
+        "unknown"
+      ],
+      "title": "Sufficiency",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "assessment_reference": {
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+      "title": "Assessment Reference",
+      "type": "string"
+    },
+    "assessment_version": {
+      "maximum": 2147483647,
+      "minimum": 1,
+      "title": "Assessment Version",
+      "type": "integer"
+    },
+    "confidence": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Confidence"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "evidence_sufficiency": {
+      "$ref": "#/$defs/Sufficiency"
+    },
+    "explanation": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Explanation",
+      "type": "string"
+    },
+    "final_risk_score": {
+      "anyOf": [
+        {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Final Risk Score"
+    },
+    "fusion_engine_version": {
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}$",
+      "title": "Fusion Engine Version",
+      "type": "string"
+    },
+    "missing_models": {
+      "items": {
+        "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Missing Models",
+      "type": "array"
+    },
+    "model_outputs": {
+      "items": {
+        "$ref": "#/$defs/ModelOutput"
+      },
+      "maxItems": 32,
+      "title": "Model Outputs",
+      "type": "array"
+    },
+    "reason_codes": {
+      "items": {
+        "$ref": "#/$defs/ReasonCode"
+      },
+      "maxItems": 15,
+      "title": "Reason Codes",
+      "type": "array"
+    },
+    "recommended_action": {
+      "$ref": "#/$defs/Action"
+    },
+    "risk_level": {
+      "$ref": "#/$defs/RiskLevel"
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "partial",
+        "analysis_unavailable"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "assessment_reference",
+    "assessment_version",
+    "status",
+    "final_risk_score",
+    "confidence",
+    "risk_level",
+    "evidence_sufficiency",
+    "model_outputs",
+    "missing_models",
+    "reason_codes",
+    "explanation",
+    "recommended_action",
+    "fusion_engine_version",
+    "created_at"
+  ],
+  "title": "RiskAssessment",
+  "type": "object"
+}

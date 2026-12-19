@@ -1,0 +1,92 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "confidence": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Confidence"
+    },
+    "evidence_id": {
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+      "title": "Evidence Id",
+      "type": "string"
+    },
+    "evidence_type": {
+      "enum": [
+        "screenshot",
+        "qr_image",
+        "invoice",
+        "payment_receipt",
+        "message",
+        "transcript",
+        "transaction_reference",
+        "indicator"
+      ],
+      "title": "Evidence Type",
+      "type": "string"
+    },
+    "field_reference": {
+      "anyOf": [
+        {
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Field Reference"
+    },
+    "sanitized_description": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Sanitized Description",
+      "type": "string"
+    },
+    "source_reference": {
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+      "title": "Source Reference",
+      "type": "string"
+    },
+    "source_type": {
+      "enum": [
+        "user_provided",
+        "locally_extracted",
+        "model_generated",
+        "authorized_external",
+        "synthetic_fixture"
+      ],
+      "title": "Source Type",
+      "type": "string"
+    },
+    "verification_status": {
+      "enum": [
+        "unverified",
+        "externally_verified",
+        "failed"
+      ],
+      "title": "Verification Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "evidence_id",
+    "evidence_type",
+    "source_type",
+    "source_reference",
+    "sanitized_description",
+    "verification_status"
+  ],
+  "title": "EvidenceReference",
+  "type": "object"
+}
