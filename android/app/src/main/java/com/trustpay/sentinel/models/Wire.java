@@ -115,7 +115,7 @@ public final class Wire {
                 if(rule.has("pattern")) require(text.matches(rule.get("pattern").getAsString()));
                 if(rule.has("format")) require(date(text));
                 else if(!rule.has("enum") && !rule.has("const")) {
-                    require(!AnalysisRequest.sensitive(text) || text.matches("(?i)[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}"));
+                    require(ReviewedInput.safe(text) || text.matches("(?i)[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}"));
                     require(!text.matches("(?is).*(?:file://|https?://[^/ ]+@|[?&](?:key|sig|access_token)=|[a-z]:\\\\|(?:^|\\s)/(?:home|var|tmp|data)/|(?:otp|password|token|secret|pin|cvv)[_:-]).*"));
                 }
                 break;

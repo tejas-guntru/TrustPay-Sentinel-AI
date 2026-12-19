@@ -49,7 +49,7 @@ public class IntegrationChecks extends Instrumentation {
 
     private void await(String label) {
         step=label;
-        long end=SystemClock.elapsedRealtime()+25000;
+        long end=SystemClock.elapsedRealtime()+(mode.equals("camera")?60000:25000);
         AtomicBoolean found=new AtomicBoolean();
         while(SystemClock.elapsedRealtime()<end) {
             runOnMainSync(()->found.set(find(app.body,label)!=null));
@@ -57,6 +57,138 @@ public class IntegrationChecks extends Instrumentation {
             SystemClock.sleep(100);
         }
         throw new AssertionError(label);
+    }
+
+    // API 33+ accepts an audio file descriptor. Never fall back to a microphone in this test.
+    private void speechProbe(String locale) throws Exception {
+        observed+=" "+locale;
+        if(android.os.Build.VERSION.SDK_INT<33 || !android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(app)){
+            observed+=" onDeviceSpeech=unavailable";
+            return;
+        }
+        java.util.concurrent.CountDownLatch done=new java.util.concurrent.CountDownLatch(1);
+        android.speech.SpeechRecognizer[] service=new android.speech.SpeechRecognizer[1];
+        try(android.os.ParcelFileDescriptor input=getUiAutomation().executeShellCommand("cat /data/local/tmp/trustpay-synthetic.pcm")){
+            runOnMainSync(()->{
+                service[0]=android.speech.SpeechRecognizer.createOnDeviceSpeechRecognizer(app);
+                service[0].setRecognitionListener(new android.speech.RecognitionListener(){
+                    public void onReadyForSpeech(Bundle b){}
+                    public void onBeginningOfSpeech(){}
+                    public void onRmsChanged(float f){}
+                    public void onBufferReceived(byte[] b){}
+                    public void onEndOfSpeech(){}
+                    public void onPartialResults(Bundle b){}
+                    public void onEvent(int n,Bundle b){}
+                    public void onError(int n){observed+=" recognitionError="+n;done.countDown();}
+                    public void onResults(Bundle b){
+                        java.util.List<String> words=b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                        observed+=" recognizedRefund="+(words!=null&&words.toString().toLowerCase(java.util.Locale.ROOT).contains("refund"));
+                        done.countDown();
+                    }
+                });
+                service[0].startListening(new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE,locale)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_AUDIO_SOURCE,input)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE,16000)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT,1)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING,android.media.AudioFormat.ENCODING_PCM_16BIT));
+            });
+            if(!done.await(25,java.util.concurrent.TimeUnit.SECONDS))observed+=" speechTimeout";
+        }finally{runOnMainSync(()->{if(service[0]!=null)service[0].destroy();});}
+    }
+
+    private void allInputs() throws Exception {
+        String[][] examples={{"qr_code","upi://pay?pa=demo@example&am=1500&am=2500"},
+            {"upi_link","upi://pay?pa=demo@example&am=1500"},{"upi_id","demo@example"},
+            {"url","https://example.invalid/path"},{"scam_message","వెంటనే 500 రూపాయలు పంపండి"},
+            {"sms","तुरंत 500 रुपये भेजें"},{"screenshot","Payment Successful\nINR 2500\nReference: DEMO-ABC"},
+            {"payment_receipt","Recipient: Demo Store\nINR 2500\nPending"},
+            {"invoice","Invoice: DEMO-ABC\nTotal INR 1500"},{"voice_transcript","Send INR 500 for refund"}};
+        for(String[] pair:examples){
+            step=pair[0];
+            com.google.gson.JsonObject env=com.trustpay.sentinel.models.ReviewedInput.envelope(
+                pair[0],pair[1],"en",BuildConfig.VERSION_NAME,new com.google.gson.JsonObject());
+            try{
+                new com.trustpay.sentinel.network.ApiClient(origin,true).submit(env);
+                throw new AssertionError();
+            }catch(com.trustpay.sentinel.network.ApiException error){
+                if(!"ANALYSIS_UNAVAILABLE".equals(error.code)||error.requestId==null)throw error;
+            }
+        }
+        observed+=" nonManual501="+examples.length;
+    }
+
+    private void camera(){
+        step="camera start";
+        runOnMainSync(()->{
+            app.show("Review input");
+            item("Scan or select QR").performClick();
+            item("Scan with camera").performClick();
+        });
+        await("upi://pay?pa=demo@example");
+        runOnMainSync(()->item("Unverified claims"));
+        observed+=" decodedVirtualPoster";
+    }
+
+    private void media() throws Exception {
+        step="invalid image";
+        try{
+            new LocalExtraction().read(app,new ByteArrayInputStream(new byte[]{1,2,3}),false);
+            throw new AssertionError();
+        }catch(IOException expected){}
+        step="QR";
+        String uri="upi://pay?pa=demo@example&am=1500&am=2500&cu=INR";
+        com.google.zxing.common.BitMatrix matrix=new com.google.zxing.qrcode.QRCodeWriter().encode(
+            uri,com.google.zxing.BarcodeFormat.QR_CODE,450,450);
+        android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(450,450,android.graphics.Bitmap.Config.ARGB_8888);
+        for(int y=0;y<450;y++)for(int x=0;x<450;x++)bitmap.setPixel(x,y,matrix.get(x,y)?0xff000000:0xffffffff);
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,bytes);
+        bitmap.recycle();
+        long start=SystemClock.elapsedRealtime();
+        String value=new LocalExtraction().read(app,new ByteArrayInputStream(bytes.toByteArray()),true);
+        observed+=" QRms="+(SystemClock.elapsedRealtime()-start);
+        if(!uri.equals(value)||!com.trustpay.sentinel.models.ReviewedInput.preview(value).contains("Duplicate am"))throw new AssertionError();
+        step="OCR";
+        bitmap=android.graphics.Bitmap.createBitmap(1200,750,android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas=new android.graphics.Canvas(bitmap);
+        canvas.drawColor(0xffffffff);
+        android.graphics.Paint paint=new android.graphics.Paint(1);
+        paint.setTextSize(54);
+        String[] lines={"Payment Successful","INR 2500","Reference: DEMO-ABC","Recipient: Demo Store"};
+        for(int i=0;i<lines.length;i++)canvas.drawText(lines[i],80,120+i*110,paint);
+        bytes.reset();
+        bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,bytes);
+        bitmap.recycle();
+        start=SystemClock.elapsedRealtime();
+        LocalExtraction extraction=new LocalExtraction();
+        String receipt=extraction.read(app,new ByteArrayInputStream(bytes.toByteArray()),false);
+        observed+=" OCRms="+(SystemClock.elapsedRealtime()-start)+" blocks="+extraction.boxes.size();
+        if(!receipt.contains("2500")||!receipt.contains("DEMO-ABC")||!receipt.contains("Successful"))throw new AssertionError();
+        step="PDF";
+        bytes.reset();
+        android.graphics.pdf.PdfDocument pdf=new android.graphics.pdf.PdfDocument();try{
+            android.graphics.pdf.PdfDocument.Page page=pdf.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(1200,900,1).create());
+            page.getCanvas().drawText("Invoice: DEMO-ABC",80,120,paint);
+            page.getCanvas().drawText("Total INR 1500",80,240,paint);
+            pdf.finishPage(page);
+            pdf.writeTo(bytes);
+        } finally {pdf.close();}
+        start=SystemClock.elapsedRealtime();
+        String invoice=new LocalExtraction().read(app,new ByteArrayInputStream(bytes.toByteArray()),false);
+        observed+=" PDFms="+(SystemClock.elapsedRealtime()-start);
+        if(!invoice.contains("1500")||!invoice.contains("DEMO-ABC"))throw new AssertionError();
+        step="screen";
+        runOnMainSync(()->{
+            long opened=SystemClock.elapsedRealtime();
+            app.show("Review input");
+            item("Voice transcript").performClick();
+            item("Start or retry recording");
+
+            observed+=" openMs="+(SystemClock.elapsedRealtime()-opened)+" speechService="+android.speech.SpeechRecognizer.isRecognitionAvailable(app);
+            app.review.open("payment_receipt",receipt);
+            item("Analyze reviewed input");
+        });
     }
 
     private void sample() {
@@ -70,14 +202,17 @@ public class IntegrationChecks extends Instrumentation {
         try {
             app=(MainActivity)startActivitySync(new Intent(getTargetContext(),MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            if(mode.equals("live")) live();
+            if(mode.equals("camera"))camera();
+            else if(mode.equals("media"))media();
+            else if(mode.equals("speech")){for(String locale:new String[]{"en-IN","te-IN","hi-IN"})speechProbe(locale);}
+            else if(mode.equals("live")){live();allInputs();}
             else if(mode.equals("offline")) offline();
             else if(mode.equals("timeout")) timeout();
             else malformedAndDuplicate();
             report.putString("result","PASS "+mode+observed);
             result=Activity.RESULT_OK;
         } catch(Throwable e) {
-            report.putString("result","FAIL "+mode+" at "+step+" "+e.getClass().getSimpleName());
+            report.putString("result","FAIL "+mode+" at "+step+" "+e.getClass().getSimpleName()+observed);
         } finally {
             if(app!=null)runOnMainSync(app::finish);
             finish(result,report);

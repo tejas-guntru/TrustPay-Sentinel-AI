@@ -55,6 +55,11 @@ public final class ApiClient {
         }
     }
 
+    public JSONObject submit(JsonObject envelope) throws ApiException {
+        Wire.check("InputEnvelope",envelope);
+        return exchange("analyze",envelope.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
     private JSONObject exchange(String path, byte[] body) throws ApiException {
         if (body != null && body.length > 8192) throw ApiException.http(413);
         int code=0;

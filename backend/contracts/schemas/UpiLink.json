@@ -2,6 +2,10 @@
   "$defs": {
     "Channel": {
       "enum": [
+        "direct",
+        "website",
+        "in_person",
+        "unknown",
         "manual",
         "sms",
         "messaging_app",
@@ -20,7 +24,7 @@
     "link_text": {
       "maxLength": 500,
       "minLength": 1,
-      "pattern": "^upi://pay\\?.+",
+      "pattern": "^(?i:upi)://.+",
       "title": "Link Text",
       "type": "string"
     },

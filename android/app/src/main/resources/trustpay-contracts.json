@@ -253,6 +253,10 @@
   },
   "Channel": {
     "enum": [
+      "direct",
+      "website",
+      "in_person",
+      "unknown",
       "manual",
       "sms",
       "messaging_app",
@@ -625,15 +629,31 @@
     "additionalProperties": false,
     "properties": {
       "amount_minor_units": {
-        "maximum": 100000000,
-        "minimum": 1,
-        "title": "Amount Minor Units",
-        "type": "integer"
+        "anyOf": [
+          {
+            "maximum": 100000000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Amount Minor Units"
       },
       "currency": {
-        "const": "INR",
-        "title": "Currency",
-        "type": "string"
+        "anyOf": [
+          {
+            "const": "INR",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Currency"
       },
       "evidence_reference": {
         "pattern": "^[a-zA-Z0-9_-]{1,64}$",
@@ -659,8 +679,6 @@
     },
     "required": [
       "extracted_fields",
-      "amount_minor_units",
-      "currency",
       "evidence_reference"
     ],
     "title": "Invoice",
@@ -713,6 +731,20 @@
         "title": "Amount Minor Units",
         "type": "integer"
       },
+      "claimed_recipient_name": {
+        "anyOf": [
+          {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Claimed Recipient Name"
+      },
       "currency": {
         "const": "INR",
         "title": "Currency",
@@ -723,16 +755,40 @@
           "receive",
           "pay",
           "unknown",
-          "send"
+          "send",
+          "verify",
+          "unsure"
         ],
         "title": "Intent",
         "type": "string"
       },
       "note": {
-        "maxLength": 500,
-        "minLength": 1,
-        "title": "Note",
-        "type": "string"
+        "anyOf": [
+          {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Note"
+      },
+      "transaction_reference": {
+        "anyOf": [
+          {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Transaction Reference"
       },
       "upi_id": {
         "maxLength": 100,
@@ -746,7 +802,6 @@
       "upi_id",
       "amount_minor_units",
       "currency",
-      "note",
       "intent"
     ],
     "title": "ManualPayment",
@@ -874,25 +929,49 @@
     "additionalProperties": false,
     "properties": {
       "claimed_amount_minor_units": {
-        "maximum": 100000000,
-        "minimum": 1,
-        "title": "Claimed Amount Minor Units",
-        "type": "integer"
+        "anyOf": [
+          {
+            "maximum": 100000000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Claimed Amount Minor Units"
       },
       "claimed_payment_status": {
-        "enum": [
-          "pending",
-          "successful",
-          "failed",
-          "unknown"
+        "anyOf": [
+          {
+            "enum": [
+              "pending",
+              "successful",
+              "failed",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
         ],
-        "title": "Claimed Payment Status",
-        "type": "string"
+        "default": null,
+        "title": "Claimed Payment Status"
       },
       "currency": {
-        "const": "INR",
-        "title": "Currency",
-        "type": "string"
+        "anyOf": [
+          {
+            "const": "INR",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Currency"
       },
       "evidence_reference": {
         "pattern": "^[a-zA-Z0-9_-]{1,64}$",
@@ -900,11 +979,33 @@
         "type": "string"
       },
       "masked_transaction_reference": {
-        "maxLength": 500,
-        "minLength": 1,
-        "pattern": "^\\*{2,12}[A-Za-z0-9]{0,3}$",
-        "title": "Masked Transaction Reference",
-        "type": "string"
+        "anyOf": [
+          {
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "^\\*{2,12}[A-Za-z0-9]{0,3}$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Masked Transaction Reference"
+      },
+      "sanitized_extracted_text": {
+        "anyOf": [
+          {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Sanitized Extracted Text"
       },
       "verification_provenance": {
         "enum": [
@@ -916,10 +1017,6 @@
       }
     },
     "required": [
-      "masked_transaction_reference",
-      "claimed_amount_minor_units",
-      "currency",
-      "claimed_payment_status",
       "evidence_reference",
       "verification_provenance"
     ],
@@ -1253,7 +1350,7 @@
       "url_text": {
         "maxLength": 500,
         "minLength": 1,
-        "pattern": "^https?://[A-Za-z0-9.-]+(?:[/?#].*)?$",
+        "pattern": "^(?i:https?)://[^\\s]+$",
         "title": "Url Text",
         "type": "string"
       }
@@ -1302,7 +1399,7 @@
       "link_text": {
         "maxLength": 500,
         "minLength": 1,
-        "pattern": "^upi://pay\\?.+",
+        "pattern": "^(?i:upi)://.+",
         "title": "Link Text",
         "type": "string"
       },
@@ -1360,6 +1457,179 @@
   "app__contracts__inputs__Context": {
     "additionalProperties": false,
     "properties": {
+      "claimed_sender": {
+        "anyOf": [
+          {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Claimed Sender"
+      },
+      "corrected_from": {
+        "anyOf": [
+          {
+            "enum": [
+              "ocr",
+              "document",
+              "speech",
+              "qr",
+              "uri"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Corrected From"
+      },
+      "details": {
+        "anyOf": [
+          {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Details"
+      },
+      "expected_amount_minor_units": {
+        "anyOf": [
+          {
+            "maximum": 100000000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Expected Amount Minor Units"
+      },
+      "expected_recipient": {
+        "anyOf": [
+          {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Expected Recipient"
+      },
+      "familiarity": {
+        "anyOf": [
+          {
+            "enum": [
+              "known",
+              "previously_paid",
+              "first_time",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Familiarity"
+      },
+      "origin": {
+        "anyOf": [
+          {
+            "enum": [
+              "user_declared",
+              "user_corrected",
+              "ocr",
+              "document",
+              "speech",
+              "qr",
+              "uri"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Origin"
+      },
+      "payment_purpose": {
+        "anyOf": [
+          {
+            "enum": [
+              "personal",
+              "shopping",
+              "merchant",
+              "refund",
+              "bill",
+              "loan",
+              "recruitment",
+              "investment",
+              "donation",
+              "other",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Payment Purpose"
+      },
+      "purpose_description": {
+        "anyOf": [
+          {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Purpose Description"
+      },
+      "requested_action": {
+        "anyOf": [
+          {
+            "enum": [
+              "send",
+              "receive",
+              "approve_collect",
+              "scan_qr",
+              "open_link",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Requested Action"
+      },
       "source": {
         "$ref": "#/$defs/Channel"
       }

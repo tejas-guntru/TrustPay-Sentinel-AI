@@ -1,6 +1,8 @@
 package com.trustpay.sentinel;
 
 import android.app.Activity;
+import com.google.gson.JsonObject;
+import com.trustpay.sentinel.models.ReviewedInput;
 import com.trustpay.sentinel.network.ApiClient;
 import com.trustpay.sentinel.network.ApiConfig;
 import com.trustpay.sentinel.network.ApiException;
@@ -38,7 +40,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/** Native input screens. File selection is local metadata preview; no uploads or real reporting. */
+/** Native input screens. Analysis uses reviewed text. Complaint attachments remain metadata previews. */
 final class InputForms {
     private final MainActivity a;
     private final Map<Integer,Attachment> pending = new HashMap<>();
@@ -95,20 +97,34 @@ final class InputForms {
 
     void analyze(boolean sample){
         LinearLayout c=a.card(a.body);noAutofill(c);a.title(c,"Investigate a payment request");
-        a.paragraph(c,"Use a fictional request. A selected QR image cannot be decoded yet; enter its fictional UPI ID manually.");
-        a.action(c,"Scan QR — decoder pending",false,()->a.placeholderDialog("QR scan","Camera capture, QR decoding and UPI payload validation are pending. No payment link is opened."));
-        Attachment qr=attachment(c,"Payment QR image (PNG / JPG)",images());
+        a.paragraph(c,"Analysis only. TrustPay never transfers money. Use synthetic details.");
+        a.action(c,"QR, links, messages, files or voice",false,()->a.show("Review input"));
         EditText upi=field(c,"Recipient UPI ID *","example@demo",EMAIL,1,100);
         EditText amt=field(c,"Requested amount (₹) *","0.00",DECIMAL,1,12);
-        EditText note=field(c,"Payment note *","Admission fee or refund fee",MULTI,2,500);
-        Spinner intent=a.spinner(c,"What are you trying to do? *",new String[]{"Select intention","Sending money","Receiving money","Receiving a refund","Paying a merchant","Paying an institution","Verifying a payment request","Other"},0);
-        Spinner source=a.spinner(c,"Where did you receive the request? *",new String[]{"Select source","WhatsApp","SMS","Phone call","Email","QR code","UPI app (manual entry)","In person","Other"},0);
-        EditText context=field(c,"Describe what happened *","A fictional caller claimed my refund was pending.",MULTI,3,500);
-        EditText claimed=field(c,"Sender's claimed identity (optional)","Bank representative / college admin");
-        Attachment screenshot=attachment(c,"Message screenshot (optional)",images());
-        Attachment invoice=attachment(c,"Supporting invoice (optional, PDF)",pdf());
-        a.notice(c,"Files are selected locally only. OCR, QR decoding and invoice verification remain placeholders. No file content is uploaded or analyzed.",MainActivity.MUTED,0xffe9eff3);
-        Runnable fill=()->{upi.setText("refund-demo@upi");amt.setText("15000");note.setText("Urgent: Send payment to receive your refund. Do not tell anyone.");intent.setSelection(3);source.setSelection(3);context.setText("Fictional caller said a refund would be released after I send a processing fee.");claimed.setText("Fictional bank representative");};
+        EditText note=field(c,"Payment note (optional)","Admission fee or refund fee",MULTI,2,500);
+        Spinner intent=a.spinner(c,"What are you trying to do? *",new String[]{"Select intention","Sending money","Receiving money","Receiving a refund","Paying a merchant","Paying an institution","Verifying a payment request","Unsure"},0);
+        Spinner source=a.spinner(c,"Where did you receive the request? *",new String[]{"Select source","WhatsApp","SMS","Phone call","Email","QR code","UPI app (manual entry)","In person","Other","Direct payment","Website","Unknown"},11);
+        EditText context=field(c,"Additional context","A fictional caller claimed my refund was pending.",MULTI,3,500);
+        EditText claimed=field(c,"Claimed recipient name","Bank representative / college admin");
+        Spinner action=a.spinner(c,"Requested action",new String[]{"unknown","send","receive","approve_collect","scan_qr","open_link"},0);
+        Spinner purpose=a.spinner(c,"Declared purpose",ReviewScreen.PURPOSES,0);
+        Spinner familiarity=a.spinner(c,"Declared familiarity",new String[]{"unknown","known","previously_paid","first_time"},0);
+        EditText purposeText=field(c,"Custom purpose","Optional");
+        EditText reference=field(c,"Reference","Optional synthetic reference");
+        TextView review=a.text("",14,MainActivity.INK,true);
+        a.add(c,review,-2,10);
+        Runnable update=()->review.setText("Review • "+ReviewedInput.mask(value(upi))+" • "+value(claimed)+" • ₹"+value(amt)
+            +"\n"+selected(intent)+" / "+selected(action)+" / "+selected(purpose)+" / "+selected(source)+"\nEdit the fields above before analysis.");
+        for(EditText edit:new EditText[]{upi,amt,claimed})edit.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){update.run();}
+            public void afterTextChanged(android.text.Editable s){}
+        });
+        for(Spinner spinner:new Spinner[]{intent,action,purpose,source})spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+            public void onItemSelected(AdapterView<?> p,View v,int i,long l){update.run();}
+            public void onNothingSelected(AdapterView<?> p){}
+        });
+        Runnable fill=()->{upi.setText("refund-demo@upi");amt.setText("15000");note.setText("Urgent: Send payment to receive your refund. Do not tell anyone.");action.setSelection(1);purpose.setSelection(4);intent.setSelection(3);source.setSelection(3);context.setText("Fictional caller said a refund would be released after I send a processing fee.");claimed.setText("Fictional bank representative");};
         if(sample)fill.run();a.action(c,"Load fictional refund example",false,fill);
         TextView error=error(c);Button submit=a.button("Analyze request  →",true,()->{});a.add(c,submit,50,0);
         Button local=a.button("Use on-device rules",false,()->{});
@@ -118,35 +134,46 @@ final class InputForms {
         cancel.setVisibility(View.GONE);
         local.setVisibility(View.GONE);
         a.paragraph(c,a.backendMode
-            ? "Backend mode. Only payment fields and source category are sent. Use fictional data."
+            ? "Backend mode. Reviewed payment details and optional context are sent. Use fictional data."
             : "On-device rule-based analysis active.");
         View.OnClickListener analyze = v -> {
             if (!submit.isEnabled()) return;
             local.setVisibility(View.GONE);
             boolean remote=a.backendMode && v!=local;
             String id=value(upi), message=value(note), description=value(context);
-            if (!upiValid(id)) {error.setText("Enter a fictional UPI ID (name@handle).");return;}
+            if (!ReviewedInput.validId(id) || !id.equals(upi.getText().toString())) {error.setText("Enter a fictional UPI ID (name@handle).");return;}
             try {AnalysisRequest.minor(value(amt));}
             catch(IllegalArgumentException e) {
                 error.setText("Use 0.01 to 10,00,000 rupees with at most two decimal places.");return;
             }
-            if(!require(note,error,"Payment note")||!require(context,error,"Request context"))return;
-            int position=intent.getSelectedItemPosition(), sourceIndex=source.getSelectedItemPosition();
-            if(position==0||sourceIndex==0){error.setText("Choose the intention and request source.");return;}
-            if (AnalysisRequest.sensitive(description) || AnalysisRequest.sensitive(value(claimed))) {
-                error.setText("Remove credentials, private codes and account details.");return;
+            if(AnalysisRequest.sensitive(value(claimed))||AnalysisRequest.sensitive(value(reference))){
+                error.setText("Remove private codes from names and references.");return;
             }
-            String direction=position==2||position==3?"receive":position==1||position==4||position==5?"pay":"unknown";
-            String[] sources={"","messaging_app","sms","phone_call","email","qr","payment_app","manual","other"};
-            AnalysisRequest request;
+            int position=intent.getSelectedItemPosition(),sourceIndex=source.getSelectedItemPosition();
+            if(position==0||sourceIndex==0){error.setText("Choose the intention and request source.");return;}
+            String direction=new String[]{"","send","receive","receive","pay","pay","verify","unsure"}[position];
+            String[] sources={"","messaging_app","sms","phone_call","email","qr","payment_app","in_person","other","direct","website","unknown"};
+            long paise=AnalysisRequest.minor(value(amt));
+            JsonObject payload=new JsonObject(), ctx=new JsonObject(), request;
+            payload.addProperty("upi_id",id);
+            payload.addProperty("amount_minor_units",paise);
+            payload.addProperty("currency","INR");
+            payload.addProperty("intent",direction);
+            if(!message.isEmpty())payload.addProperty("note",message);
+            if(!value(claimed).isEmpty())payload.addProperty("claimed_recipient_name",value(claimed));
+            if(!value(reference).isEmpty())payload.addProperty("transaction_reference",value(reference));
+            if(!description.isEmpty())ctx.addProperty("details",description);
+            if(!value(purposeText).isEmpty())ctx.addProperty("purpose_description",value(purposeText));
+            ctx.addProperty("payment_purpose",selected(purpose));
+            ctx.addProperty("requested_action",selected(action));
+            ctx.addProperty("familiarity",selected(familiarity));
             try {
-                request=new AnalysisRequest(id,value(amt),message,direction,sources[sourceIndex],a.lang,BuildConfig.VERSION_NAME);
+                request=ReviewedInput.create("manual_payment",sources[sourceIndex],a.lang,BuildConfig.VERSION_NAME,ctx,payload);
             } catch(IllegalArgumentException e) {
-                error.setText("Check the UPI ID and remove private codes or credentials from the note.");return;
+                error.setText("Check inputs and remove credentials or private codes.");return;
             }
             String intentLabel=selected(intent),sourceLabel=selected(source);
             boolean claimedIdentityEntered=!value(claimed).isEmpty();
-            int attachmentCount=(qr.name.isEmpty()?0:1)+(screenshot.name.isEmpty()?0:1)+(invoice.name.isEmpty()?0:1);
             ApiClient client;
             try {client=remote?new ApiClient(endpoint(),BuildConfig.DEBUG):null;}
             catch(IllegalArgumentException e) {
@@ -163,11 +190,11 @@ final class InputForms {
             error.setText("");
             ((InputMethodManager)a.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(submit.getWindowToken(),0);
             a.calls.run(client,()->{
-                JSONObject r=remote ? client.analyze(request) :
-                    RiskEngine.analyze(id,BigDecimal.valueOf(request.paise,2),message,direction,description);
-                r.put("amount_minor_units",request.paise).put("intent_choice",intentLabel)
+                JSONObject r=remote ? client.submit(request) :
+                    RiskEngine.analyze(ReviewedInput.mask(id),BigDecimal.valueOf(paise,2),message,direction,description);
+                r.put("amount_minor_units",paise).put("intent_choice",intentLabel)
                     .put("request_source",sourceLabel).put("claimed_identity_supplied",claimedIdentityEntered)
-                    .put("supporting_files_selected",attachmentCount);
+                    .put("supporting_files_selected",0);
                 r.put("observed_at",new SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.ROOT).format(Calendar.getInstance().getTime()));
                 return r;
             },r->{
@@ -270,7 +297,7 @@ final class InputForms {
         a.placeholderPage("R4 protected controls","All administrative operations must be enforced by the server.","RBAC and ownership checks","Protected audit records","Case authorization","Rate limiting and token validation");
     }
 
-    private String endpoint(){
+    String endpoint(){
         if(!BuildConfig.DEBUG)return BuildConfig.BACKEND_URL;
         String host=a.prefs.getString("api_host","10.0.2.2");
         return a.prefs.getString("api_origin","http://"+host+":8000");
@@ -339,7 +366,7 @@ final class InputForms {
         a.action(a.body,"Clear synthetic history",false,()->new android.app.AlertDialog.Builder(a).setTitle("Clear synthetic history?").setMessage("This removes local analyses on this device only.").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{a.history=new JSONArray();a.latest=null;a.draft="";a.prefs.edit().remove("history").apply();a.show("Home");}).show());
     }
 
-    void proof(){LinearLayout c=a.card(a.body);a.pill(c,"PROOF OF PURPOSE — PLACEHOLDER",MainActivity.MUTED,0xffe9eff3);a.title(c,"Signed demo invoice inputs");Attachment doc=attachment(c,"Signed demo invoice (PDF)",pdf());EditText key=field(c,"Issuer public key (demo)","Demo public key only",MULTI,3,1000);EditText amount=field(c,"Invoice amount (₹)","0.00",DECIMAL,1,12);EditText receiver=field(c,"Recipient fictional UPI ID","merchant@demo");EditText purpose=field(c,"Invoice purpose","Admission fee");TextView error=error(c);a.action(c,"Validate invoice input preview",true,()->{if(doc.name.isEmpty()||value(key).isEmpty()||amount(amount,false)<0||!upiValid(value(receiver))||value(purpose).isEmpty()){error.setText("Select a demo invoice and complete each field.");return;}error.setText("");a.notice(c,"Inputs ready for implementation. No signature, issuer trust or invoice verification has been performed.",MainActivity.AMBER,0xfffff3d7);});}
+    void proof(){a.review.open("invoice","");}
     void appeal(){LinearLayout c=a.card(a.body);a.pill(c,"TRUST RECOVERY — PLACEHOLDER",MainActivity.MUTED,0xffe9eff3);a.title(c,"Dispute a demo case");EditText id=field(c,"Fictional case ID *","CASE-DEMO-001");EditText reason=field(c,"Appeal reason *","Explain the disputed flag",MULTI,4,1000);attachment(c,"Supporting document (optional)",evidence());TextView error=error(c);a.action(c,"Validate appeal input preview",true,()->{if(!require(id,error,"Case ID")||!require(reason,error,"Appeal reason"))return;error.setText("");toast("Appeal form validated. No case was created or submitted.");});}
     void developer(){LinearLayout c=a.card(a.body);a.pill(c,"DEVELOPER ONLY — TEST CONFIGURATION",MainActivity.MUTED,0xffe9eff3);a.title(c,"Performance and evaluation inputs");a.paragraph(c,"Configuration preview only. No load or security test runs from the mobile app.");Spinner users=a.spinner(c,"Concurrent test users",new String[]{"1","10","25","50"},0);Spinner seconds=a.spinner(c,"Test duration",new String[]{"1 minute","3 minutes","5 minutes"},0);Spinner dataset=a.spinner(c,"Historical dataset size",new String[]{"100 records","1,000 records","10,000 records"},0);Spinner payload=a.spinner(c,"Synthetic request payloads",new String[]{"Valid requests","Invalid requests","Mixed valid / invalid"},2);Spinner width=a.spinner(c,"Layout test width metadata",new String[]{"360px","768px","1440px"},0);EditText target=field(c,"Response target (seconds)","2",DECIMAL,1,6);target.setText("2");a.action(c,"Preview test configuration",false,()->a.notice(c,"Config: "+selected(users)+" users · "+selected(seconds)+" · "+selected(dataset)+" · "+selected(payload)+" · "+selected(width)+" · "+value(target)+" seconds. No test executed.",MainActivity.TEAL,0xffe0f4ef));a.placeholderPage("Evaluation and security test inputs","Use synthetic fixtures and authorized local test accounts in the developer environment.","50 scam + 50 normal independent journeys","Invalid/expired/modified token, unauthorized resource","Negative amount, invalid schema, excessive requests","Coverage, integration tests, latency and accessibility reports");}
 }

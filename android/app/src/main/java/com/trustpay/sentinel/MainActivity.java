@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
     final String[] langCodes={"en", "te", "hi"};
     final String[] warnings={"Stop and independently verify the request before paying. This is not proof of fraud or safety.","చెల్లించే ముందు ఆగి, అభ్యర్థనను స్వతంత్రంగా ధృవీకరించండి. ఇది మోసం లేదా భద్రతకు రుజువు కాదు.","भुगतान से पहले रुकें और अनुरोध की स्वतंत्र रूप से पुष्टि करें। यह धोखाधड़ी या सुरक्षा का प्रमाण नहीं है।"};
 
+    final ReviewScreen review=new ReviewScreen(this);
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs=getSharedPreferences("trustpay_demo", MODE_PRIVATE);
@@ -55,8 +56,16 @@ public class MainActivity extends Activity {
         lang=prefs.getString("language","en"); backendMode=prefs.getBoolean("backend",false);
         voiceEnabled=prefs.getBoolean("voice",true); speechRate=prefs.getFloat("speechRate",1.0f); textScale=prefs.getFloat("textScale",1.0f); forms=new InputForms(this); tts=new TextToSpeech(this,status->ttsReady=status==TextToSpeech.SUCCESS);
         show("Home");
+        if(android.content.Intent.ACTION_SEND.equals(getIntent().getAction()) && "text/plain".equals(getIntent().getType())){
+            String shared=getIntent().getStringExtra(android.content.Intent.EXTRA_TEXT);
+            if(shared!=null){show("Review input");review.open("scam_message",shared);}
+        }
     }
-    @Override protected void onStop(){calls.cancel();super.onStop();}
+    @Override public void onRequestPermissionsResult(int code,String[] names,int[] results){
+        super.onRequestPermissionsResult(code,names,results);
+        review.granted(code,results.length>0&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED);
+    }
+    @Override protected void onStop(){review.stop();calls.cancel();super.onStop();}
     @Override protected void onDestroy(){super.onDestroy();calls.close();if(tts!=null)tts.shutdown();}
     @Override public void onBackPressed(){if(!page.equals("Home"))show("Home");else super.onBackPressed();}
     int dp(float n){return (int)(getResources().getDisplayMetrics().density*n+.5f);}
@@ -77,14 +86,14 @@ public class MainActivity extends Activity {
     String money(double n){return NumberFormat.getCurrencyInstance(new Locale("en","IN")).format(n);}
     void show(String next){
         calls.cancel();
-        page=next;root=vertical();root.setBackgroundColor(BG);setContentView(root);
+        review.clear();page=next;root=vertical();root.setBackgroundColor(BG);setContentView(root);
         LinearLayout header=row();header.setBackgroundColor(NAVY);header.setPadding(dp(17),dp(13),dp(17),dp(13));
         TextView shield=text("✓",22,NAVY,true);shield.setGravity(Gravity.CENTER);shield.setBackground(box(MINT,12,0));header.addView(shield,new LinearLayout.LayoutParams(dp(40),dp(40)));
         LinearLayout name=vertical();name.setPadding(dp(10),0,0,0);name.addView(text("TrustPay Sentinel",18,WHITE,true));name.addView(text("AI  •  Synthetic demo",11,0xffa8c3cb,false));header.addView(name,new LinearLayout.LayoutParams(0,-2,1));
         TextView profile=text(role.substring(0,1),16,MINT,true);profile.setContentDescription("Current demo role: "+role);profile.setGravity(Gravity.CENTER);profile.setBackground(box(0xff124a4b,20,0));header.addView(profile,new LinearLayout.LayoutParams(dp(38),dp(38)));profile.setOnClickListener(v->show("Settings"));add(root,header,-2,0);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);body=vertical();body.setPadding(dp(16),dp(18),dp(16),dp(18));scroll.addView(body,new ScrollView.LayoutParams(-1,-2));root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         if(!next.equals("Home")){add(body,text(next,25,INK,true),-2,16);}
-        switch(next){case "Home":home();break;case "Analyze":analyzeForm(false);break;case "History":historyScreen();break;case "More":more();break;case "Journey intelligence":journey();forms.journeyInputs();break;case "Evidence & reports":reports();break;case "Community watch":community();break;case "TrustPay innovations":innovations();break;case "Settings":settings();break;case "Investigator workspace":forms.investigator();break;case "Admin console":forms.admin();break;case "Login / registration":forms.login(false);break;case "Developer test setup":forms.developer();break;case "Proof of Purpose":forms.proof();break;case "Trust Recovery":forms.appeal();break;case "Risk assessment":result();break;default:break;}
+        switch(next){case "Review input":review.menu();break;case "Home":home();break;case "Analyze":analyzeForm(false);break;case "History":historyScreen();break;case "More":more();break;case "Journey intelligence":journey();forms.journeyInputs();break;case "Evidence & reports":reports();break;case "Community watch":community();break;case "TrustPay innovations":innovations();break;case "Settings":settings();break;case "Investigator workspace":forms.investigator();break;case "Admin console":forms.admin();break;case "Login / registration":forms.login(false);break;case "Developer test setup":forms.developer();break;case "Proof of Purpose":forms.proof();break;case "Trust Recovery":forms.appeal();break;case "Risk assessment":result();break;default:break;}
         LinearLayout footer=row();footer.setBackgroundColor(WHITE);footer.setPadding(dp(4),dp(5),dp(4),dp(5));String[] tabs={"Home","Analyze","History","More"};String[] icons={"⌂","⊕","◷","☰"};for(int i=0;i<tabs.length;i++){String tab=tabs[i];boolean selected=next.equals(tab)||(tab.equals("More")&&!next.equals("Home")&&!next.equals("Analyze")&&!next.equals("History")&&!next.equals("Risk assessment"))||(tab.equals("Analyze")&&next.equals("Risk assessment"));LinearLayout item=vertical();item.setGravity(Gravity.CENTER);item.setPadding(dp(3),dp(5),dp(3),dp(5));if(selected)item.setBackground(box(0xffe0f4ef,12,0));TextView icon=text(icons[i],22,selected?TEAL:MUTED,true);icon.setGravity(Gravity.CENTER);TextView caption=text(tab,11,selected?TEAL:MUTED,selected);caption.setGravity(Gravity.CENTER);item.addView(icon);item.addView(caption);item.setContentDescription(tab);item.setFocusable(true);item.setClickable(true);item.setOnClickListener(v->show(tab));footer.addView(item,new LinearLayout.LayoutParams(0,dp(61),1));}add(root,footer,-2,0);
     }
     void home(){
@@ -112,6 +121,6 @@ public class MainActivity extends Activity {
     void analyzeForm(boolean sample){ forms.analyze(sample); }
     void reports(){ forms.reports(); }
     void settings(){ forms.settings(); }
-    @Override protected void onActivityResult(int requestCode,int resultCode,android.content.Intent data){ super.onActivityResult(requestCode,resultCode,data); if(forms!=null)forms.onActivityResult(requestCode,resultCode,data); }
+    @Override protected void onActivityResult(int requestCode,int resultCode,android.content.Intent data){ super.onActivityResult(requestCode,resultCode,data); review.result(requestCode,resultCode,data); if(forms!=null)forms.onActivityResult(requestCode,resultCode,data); }
     void onboarding(int step){String[] titles={"Welcome to TrustPay","Analyze a fictional UPI request","Read the risk explanation","Choose a safe next step"};String[] descriptions={"Your native Android demo. No payments or banking access.","Use the native Analyze form, or load the sample refund scam.","Review matched rules and missing evidence. A low score does not guarantee safety.","Verify independently or cancel the simulation. Explore reporting and other placeholder modules in More."};AlertDialog.Builder d=new AlertDialog.Builder(this).setTitle((step+1)+" / 4  ·  "+titles[step]).setMessage(descriptions[step]).setNegativeButton("Close",null).setPositiveButton(step==3?"Finish":"Next",(dialog,w)->{if(step<3)onboarding(step+1);});if(step>0)d.setNeutralButton("Back",(dialog,w)->onboarding(step-1));d.show();}
 }

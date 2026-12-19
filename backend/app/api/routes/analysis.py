@@ -1,4 +1,4 @@
-"""Validation only. No user identity, model invocation or database session."""
+"""Validate and prepare model input without invoking detection or storing claims."""
 import json
 from decimal import Decimal, InvalidOperation
 from uuid import UUID
@@ -13,7 +13,8 @@ from app.core.error_codes import ErrorCode as Code
 from fastapi import APIRouter, Request
 
 
-from app.contracts.inputs import InputEnvelope
+from app.contracts.inputs import InputEnvelope, PAYLOADS
+from app.processing.pipeline import process
 from app.contracts.responses import AnalysisResponse
 from app.contracts.errors import ApiError
 from app.schemas.analysis import AnalysisRequest, Unavailable
@@ -63,7 +64,7 @@ def inline(model):
 
 @router.post(
     "/api/analyze", status_code=501, response_model=AnalysisResponse | Unavailable,
-    description="Validates manual payments only. No detection or persistence. Versions 0.1 and 1.0.",
+    description="Normalizes reviewed inputs and prepares features. No detection or persistence. Versions 0.1 and 1.0.",
     openapi_extra={"requestBody":{"required":True,"content":{"application/json":{
         "schema":{"oneOf":[inline(AnalysisRequest),inline(InputEnvelope)]}
     }}}},
@@ -108,23 +109,33 @@ async def execute(request, ctx):
         version != "1.0" and "upi_id" in data and "payload" not in data)
     if version not in ("0.1","1.0"):
         raise ValidationException(Code.UNSUPPORTED_VERSION, field="schema_version", issue="UNSUPPORTED")
-    if version == "1.0" and isinstance(data.get("input_type"),str) and data["input_type"] != "manual_payment":
+    if version == "1.0" and isinstance(data.get("input_type"),str) and data["input_type"] not in PAYLOADS:
         raise ValidationException(Code.UNSUPPORTED_INPUT, field="input_type", issue="UNSUPPORTED")
     try:
         envelope = adapt(data)
     except (ValueError, InvalidOperation) as exc:
         fields = {e["loc"][-1] for e in exc.errors(include_input=False) if e["loc"]} if isinstance(exc, ValidationError) else set()
+        if data.get("input_type") != "manual_payment" and isinstance(data.get("payload"), dict) and "upi_id" in data["payload"]:
+            raise ValidationException(Code.UNSUPPORTED_INPUT, field="input_type") from None
         if "client_request_id" in fields:
             raise ValidationException(Code.INVALID_REQUEST_ID, field="client_request_id") from None
         if "amount_minor_units" in fields:
             raise ValidationException(Code.INVALID_AMOUNT, field="payload.amount_minor_units", issue="OUT_OF_RANGE") from None
-        if "upi_id" in fields:
+        if {"upi_id", "identifier"} & fields:
             raise ValidationException(Code.INVALID_UPI_ID, field="payload.upi_id") from None
         raise ValidationException(field="payload") from None
     ctx.bind(envelope, version)
     ctx.transition(State.PROCESSING)
     if await request.is_disconnected():
         ctx.cancel()
+    ctx.checkpoint()
+    try:
+        prepared = process(envelope, str(ctx.session_id))
+        request.state.feature_count = len(prepared.extracted_features.features)
+        request.state.missing_count = len(prepared.extracted_features.missing_features)
+    except ValueError:
+        raise ValidationException(field="payload") from None
+    ctx.checkpoint()
     ctx.transition(State.ANALYSIS_UNAVAILABLE)
     request.state.error_code = ctx.failure_code
     request.state.component = "analysis"

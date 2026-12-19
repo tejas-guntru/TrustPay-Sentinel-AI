@@ -1,6 +1,6 @@
 from pydantic import Field, model_validator
 
-from .common import Contract, Ref, Version
+from .common import Contract, Ref, Version, Instant
 from .inputs import NormalizedInput
 from .features import ExtractedFeatureSet
 from .evidence import EvidenceReference
@@ -8,6 +8,8 @@ from .enums import Language
 
 
 class ModelContext(Contract):
+    captured_at: Instant | None = None
+    client_version: Version | None = None
     policy_version: Version | None = None
     consent_reference: Ref | None = None
 

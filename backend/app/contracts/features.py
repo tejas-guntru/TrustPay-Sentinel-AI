@@ -1,7 +1,8 @@
+import re
 from typing import Annotated, Literal
-from pydantic import BeforeValidator, Field, StrictBool, StrictFloat, StrictInt, model_validator
+from pydantic import AfterValidator, BeforeValidator, Field, StrictBool, StrictFloat, StrictInt, StrictStr, model_validator
 
-from .common import Contract, Confidence, Instant, Ref, Refs, Text, Version
+from .common import Contract, Confidence, Instant, Ref, Text, Version, reviewed, Duration
 
 Integer = Annotated[StrictInt, Field(ge=-(2**63), lt=2**63)]
 
@@ -13,7 +14,17 @@ def decimal_value(value):
     return value
 
 
-Scalar = StrictBool | Integer | Annotated[StrictFloat, BeforeValidator(decimal_value)] | Text
+def feature_text(value):
+    # Tokens split out of already reviewed amounts, dates, times and offsets
+    # lose their currency prefix. Still reject credential and card patterns.
+    if re.fullmatch(r"[0-9]{1,7}(?:\.[0-9]{1,2})?[.,]?",value):
+        return value
+    if re.fullmatch(r"\d{4}-\d\d-\d\dT[0-9:.+-]{8,24}",value):
+        return value
+    return reviewed(value)
+
+
+Scalar = StrictBool | Integer | Annotated[StrictFloat, BeforeValidator(decimal_value)] | Annotated[StrictStr, Field(min_length=1, max_length=500), AfterValidator(feature_text)]
 
 
 class StructuredValue(Contract):
@@ -42,10 +53,11 @@ class ExtractedFeature(Contract):
 class ExtractedFeatureSet(Contract):
     input_reference: Ref
     feature_schema_version: Version
-    features: list[ExtractedFeature] = Field(max_length=64)
+    extraction_ms: Duration | None = None
+    features: list[ExtractedFeature] = Field(max_length=128)
     extraction_status: Literal["completed", "partial", "failed", "skipped"]
-    missing_features: Refs
-    warnings: list[Text] = Field(max_length=16)
+    missing_features: list[Ref] = Field(max_length=128)
+    warnings: list[Text] = Field(max_length=32)
 
     @model_validator(mode="after")
     def consistent(self):

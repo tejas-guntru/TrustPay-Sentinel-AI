@@ -1,0 +1,16 @@
+{
+  "captured_at": "2026-01-01T00:00:00Z",
+  "client_request_id": "synthetic-request-001",
+  "client_version": "0.2.0",
+  "context": {
+    "origin": "qr",
+    "source": "qr"
+  },
+  "input_source": "qr",
+  "input_type": "qr_code",
+  "language": "en",
+  "payload": {
+    "decoded_content": "upi://pay?pa=demo%40example&am=1500&am=2500&cu=INR"
+  },
+  "schema_version": "1.0"
+}

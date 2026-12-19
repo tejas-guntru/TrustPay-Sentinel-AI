@@ -17,6 +17,8 @@ class JsonFormatter(logging.Formatter):
             "state": record.state,
             "error_code": record.error_code,
             "component": record.component,
+            "feature_count": getattr(record,"feature_count",None),
+            "missing_count": getattr(record,"missing_count",None),
         })
 
 

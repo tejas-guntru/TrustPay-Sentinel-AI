@@ -36,7 +36,7 @@ POLICY = {
     ErrorCode.INVALID_INPUT: (422, "Check input fields and remove sensitive information", False),
     ErrorCode.INVALID_AMOUNT: (422, "Enter a valid payment amount.", False),
     ErrorCode.INVALID_UPI_ID: (422, "Enter a valid recipient identifier.", False),
-    ErrorCode.UNSUPPORTED_INPUT: (422, "Only manual payments are available", False),
+    ErrorCode.UNSUPPORTED_INPUT: (422, "Unsupported input type or payload.", False),
     ErrorCode.UNSUPPORTED_VERSION: (422, "Unsupported schema version", False),
     ErrorCode.INVALID_REQUEST_ID: (422, "Invalid client request identifier.", False),
     ErrorCode.RESOURCE_NOT_FOUND: (404, "Not Found", False),

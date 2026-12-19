@@ -28,7 +28,11 @@ def artifacts():
     current = adapt(legacy.model_dump()).model_dump(mode="json")
     # A fixed synthetic capture time keeps the Python-to-Java fixture reproducible.
     request = InputEnvelope.model_validate({**current, "captured_at":"2026-01-01T00:00:00Z"})
-    yield example, request.model_dump(mode="json")
+    yield example, request.model_dump(mode="json", exclude_none=True)
+    qr = dict(request.model_dump(mode="json",exclude_none=True),input_type="qr_code",
+              input_source="qr",context={"source":"qr","origin":"qr"},
+              payload={"decoded_content":"upi://pay?pa=demo%40example&am=1500&am=2500&cu=INR"})
+    yield example.with_name("qr_conflict.json"), InputEnvelope.model_validate(qr).model_dump(mode="json",exclude_none=True)
     for model in MODELS:
         yield ROOT / "contracts/schemas" / (model.__name__+".json"), model.model_json_schema()
     yield ROOT / "contracts/reasons.json", {r.value:r.localization_key for r in ReasonCode}

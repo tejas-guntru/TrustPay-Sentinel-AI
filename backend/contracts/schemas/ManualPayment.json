@@ -7,6 +7,20 @@
       "title": "Amount Minor Units",
       "type": "integer"
     },
+    "claimed_recipient_name": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Claimed Recipient Name"
+    },
     "currency": {
       "const": "INR",
       "title": "Currency",
@@ -17,16 +31,40 @@
         "receive",
         "pay",
         "unknown",
-        "send"
+        "send",
+        "verify",
+        "unsure"
       ],
       "title": "Intent",
       "type": "string"
     },
     "note": {
-      "maxLength": 500,
-      "minLength": 1,
-      "title": "Note",
-      "type": "string"
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Note"
+    },
+    "transaction_reference": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Transaction Reference"
     },
     "upi_id": {
       "maxLength": 100,
@@ -40,7 +78,6 @@
     "upi_id",
     "amount_minor_units",
     "currency",
-    "note",
     "intent"
   ],
   "title": "ManualPayment",

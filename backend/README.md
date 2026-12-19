@@ -1,5 +1,131 @@
 # TrustPay Sentinel AI backend
 
+## Phase 2 unified input processing
+
+Open Analyze for manual payment or choose **QR, links, messages, files or voice**.
+Use only synthetic examples. Configure Settings → backend mode before submitting.
+Version 1.0 accepts all eleven types below. Version 0.1 remains manual only.
+POST /api/analyze validates an 8192-byte JSON envelope, checks cancellation,
+calls `app.processing.pipeline.process(envelope, analysis_reference)` and returns
+501 analysis_unavailable. Prepared ModelInput stays in memory. No public
+preview, media upload, payment execution or detection engine is enabled.
+
+### Capture and review
+
+- Manual UPI uses exact INR paise (1–100000000), a case-preserving address
+  up to 100 characters, one @ and no internal whitespace. Unknown handles
+  are unverified. Intent and action are independent. Review the masked
+  identifier and declared context before sending.
+- Android requests CAMERA only for scanning and RECORD_AUDIO only after
+  voice consent. No SMS, contacts, storage or call permissions. Type, paste
+  or explicitly share plain text. ZXing 3.5.3 decodes one QR. Inspect
+  duplicate or conflicting URI parameters before continuing. Never follow
+  extracted links. URLs are parsed locally without DNS or redirects.
+- The system picker reads PNG/JPEG and PDF up to 10 MiB. Images are limited to
+  40 megapixels and 12000 pixels per axis, then downsampled. ML Kit Latin
+  16.0.1 runs on device. Correct text manually for Telugu and Hindi. Android
+  PdfRenderer renders at most five pages for OCR, including text PDFs. No direct
+  PDF text layer or signature verification. Encrypted or unreadable files
+  require manual entry. The private PDF staging file is unlinked after opening.
+  Long inputs require a shorter excerpt. OCR boxes remain local.
+- SpeechRecognizer requests en-IN, te-IN or hi-IN. The installed provider
+  may process audio remotely. Record only your own speech after consent,
+  stop or cancel, then review and explicitly confirm. Type if unavailable.
+  No audio is saved. Corrections identify the original method and discard
+  machine confidence. Neither corrected text nor machine output proves identity.
+- Reviewed text is capped at 500 characters. Credential filtering uses
+  patterns and can miss contextual secrets or reject innocent codes.
+  Do not enter real credentials, card numbers or account data. Anonymous
+  API calls write no history. Explicit manual local rules retain the existing
+  device history with a masked UPI address. No new offline scoring.
+
+### Processing and evidence
+
+The router produces NormalizedInput, ExtractedFeatureSet and EvidenceReference
+inside ModelInput. The example below shows selected fields of a synthetic
+refund request. The actual service generates UUIDs and UTC timestamps.
+
+```json
+{
+  "normalized_fields": {"upi_id":"demo@example","amount_minor_units":150000,"currency":"INR","intent":"receive"},
+  "source_metadata": {"source":"phone_call","requested_action":"send","payment_purpose":"refund"}
+}
+```
+
+```json
+{
+  "extraction_status":"partial",
+  "features":[{"feature_name":"intent","feature_value":"receive"},{"feature_name":"requested_action","feature_value":"send"}],
+  "missing_features":["history","reputation"],
+  "warnings":["CLAIMS_UNVERIFIED"]
+}
+```
+
+`backend/app/processing/registry.py` exports REGISTRY and MODELS with types,
+methods, sources, applicability, required and optional fields and dependencies.
+Use `for_model(prepared, '3.7')` from the same pipeline module for a QR projection. Feature names link to evidence through source_reference. Lists are limited to
+16 entries with a warning on overflow. Feature and missing-name limits are 128
+to fit cross-model observations. Unknown is distinct from absent. Inspect
+validation errors, missing names and applicability before consuming values.
+Phrase spans are Unicode offsets in normalized text. Script hints cannot reliably
+identify Romanized languages. Contextual regex matches can be wrong.
+The optional internal history argument accepts up to 16 chronological events
+from an authorized caller or synthetic fixture. Anonymous requests cannot supply it.
+
+| Model | Prepared inputs | Remaining evidence |
+|---|---|---|
+| 3.1 Intent | Intent, action, verbs, purpose | Declarations as available |
+| 3.2 Contradiction | Requested vs expected amounts and identities | Both sides needed |
+| 3.3 Familiarity | Address, familiarity, counts, dates | Authorized history |
+| 3.4 Amount | Paise, currency, sample values | Authorized baseline |
+| 3.5 Message | Text, words, entities, phrase counts | Reviewed text |
+| 3.6 Multilingual | NFC text, scripts, spans | Romanization uncertain |
+| 3.7 QR | Scheme, fields, conflicts, warnings | Decodable payload |
+| 3.8 URL | Host, port, lengths, IP and IDN flags | Public suffix and redirect data |
+| 3.9 Identity | Sender, issuer, recipient, host | Trusted identity |
+| 3.10 Behavior | Timestamps, gaps, sequence changes | Authorized events |
+| 3.11 Reputation | Address, handle, evidence slots | Authorized reputation |
+| 3.12 Receipt | Status, reference, conflicts and expectations | Verified settlement |
+| 3.13 Purpose | Invoice fields, purpose, signature markers | Signed source and trusted keys |
+| 3.14 Voice | Reviewed transcript, entities and language | Installed speech service for audio |
+
+### Reproduce
+
+Use the PowerShell environment, disposable SQLite database, Gradle builds and
+ADB installation commands below. Additional checks from the repository root:
+
+```powershell
+Set-Location C:\Users\tallu\TrustPay-Sentinel-AI\backend
+.\.venv\Scripts\python.exe -m pytest -q tests/test_processing.py
+.\.venv\Scripts\python.exe -m pytest -q
+Set-Location ..\android
+.\gradlew.bat testDebugUnitTest assembleDebug assembleDebugAndroidTest --max-workers=2
+```
+
+After installing both APKs, with the ADB variables defined below:
+
+```powershell
+& $adb -s $serial shell am instrument -w -e mode media $runner
+```
+
+The media group generates QR, receipt and PDF fixtures. For the camera group
+use a disposable emulator with a back camera configured as imagefile and a
+fully visible QR encoding `upi://pay?pa=demo@example`. Pre-grant CAMERA on
+that emulator for automation only. The production UI asks at scan time.
+
+```powershell
+& $adb -s $serial shell pm grant com.trustpay.sentinel android.permission.CAMERA
+& $adb -s $serial shell am instrument -w -e mode camera $runner
+```
+
+Live mode requires
+ADB reverse and exercises manual plus ten other requests. The optional speech
+probe requires API 33+ and a synthetic 16 kHz mono PCM16 file at
+`/data/local/tmp/trustpay-synthetic.pcm` on a disposable AVD. It uses the
+on-device recognizer. Inspect individual locale response codes even when the
+probe completes. Error 12 means unsupported language and 13 means unavailable.
+
+
 Phase 1, Task 1.4 adds versioned API contracts to the existing storage and readiness foundation. The FastAPI factory in
 `app/main.py` registers the routes and response models in
 `app/api/routes/health.py`. Middleware assigns a fresh UUID to each request,
@@ -228,8 +354,7 @@ Direct SQL and bulk operations bypass ORM validation.
 
 ## Standard API contracts (Phase 1, Task 1.4)
 
-**Available today.** POST /api/analyze accepts synthetic manual payments and
-validates them without storing them. Both versions return HTTP 501 for valid
+**Available today.** POST /api/analyze prepares model input for all 11 version 1.0 types in memory. Both versions return HTTP 501 for valid
 requests because backend detection is unavailable. GET /api/health and
 GET /api/ready check liveness and database readiness independently.
 The Android Analyze screen uses 1.0. The optional on-device rules run separately
@@ -306,11 +431,11 @@ Python definitions live in backend/app/contracts. See backend/contracts/schemas
 for the generated field types and bounds, and backend/contracts/examples for
 positive and negative examples. The request input_type selects the payload.
 Context source and input_source must agree. Source and language must also
-match any corresponding payload fields. Only the first row is public today.
+match any corresponding payload fields. All rows are supported by 1.0.
 
 | Input | Contract fields |
 | --- | --- |
-| manual_payment | Fictional UPI ID, integer paise, INR, note and intent |
+| manual_payment | Fictional UPI ID, integer paise, INR, optional note and intent |
 | upi_id | Identifier and optional declared name |
 | upi_link | UPI link text and source channel |
 | qr_code | Previously decoded content, optional format and evidence ID |
@@ -318,15 +443,15 @@ match any corresponding payload fields. Only the first row is public today.
 | scam_message | Sanitized text, optional masked sender, source and language |
 | screenshot | Extracted text, evidence ID and optional extraction metadata |
 | invoice | Sanitized description and optional invoice and merchant references, paise, INR and evidence ID |
-| payment_receipt | Masked reference, claimed amount and status, currency, evidence ID and unverified or user-reported provenance |
+| payment_receipt | Reviewed text or structured receipt fields, evidence ID and unverified or user-reported provenance |
 | voice_transcript | Sanitized text, language, required consent ID and optional confidence |
 | url | HTTP or HTTPS text and channel, never fetched |
 
-The remaining stages are data definitions only.
+Stages 1–3 prepare inputs. Later stages are data definitions only.
 
 1. NormalizedInput records normalization version, source, input ID and time.
    Missing and invalid states have null fields. Invalid and partial states
-   carry errors. No extractor, decoder, URL client or transcription runs.
+   carry errors. Android performs media extraction before submission.
 2. ExtractedFeatureSet retains the input ID, version, extraction status, warnings
    and missing names. Each feature records its method, version, source, time
    and optional confidence. Values can be Boolean, signed 64-bit integer,
@@ -336,7 +461,7 @@ The remaining stages are data definitions only.
    and synthetic origins. Only authorized external provenance permits the
    externally_verified label. This constraint cannot verify an external claim.
    ModelInput binds source, features and normalized input to one reference and
-   permits only policy and consent metadata. Supply authorized evidence only.
+   includes policy, capture, version and consent metadata. Supply authorized evidence only.
    Call check_evidence on any returned references before later persistence.
 4. ModelOutput separates the score (integer 0–100), confidence (0–1), risk
    label and sufficiency. Failed, skipped or insufficient results have null
@@ -456,9 +581,9 @@ $runner = 'com.trustpay.sentinel.test/com.trustpay.sentinel.IntegrationChecks'
 
 ### Privacy and future persistence
 
-Use synthetic information only. The note and fictional UPI identifier leave
-the device in backend mode. Only a source category is sent for context.
-Descriptions, claimed identities and file contents stay local. Pattern checks
+Use synthetic information only. Backend mode sends reviewed text, the supplied
+payment fields, claims, source and context to your configured server. Images,
+PDF bytes and audio are excluded from the JSON request. Pattern checks
 can miss secrets and reject benign numbers. Never enter OTPs, PINs,
 passwords, card or bank details, recordings or credentials. The device
 stores completed demo history locally. There is no payment blocking,
@@ -466,8 +591,8 @@ authentication, external verification, scoring service or backend persistence
 in this endpoint.
 
 After authentication is introduced, resolve the owner from a verified principal,
-open a transaction through get_db and call AnalysisRepository.create and
-add_input with the server UUID and allowlisted metadata. Use ModelRepository
+open a function-scoped transaction through get_db and use SessionManager for lifecycle changes.
+Limit add_input to the server UUID and allowlisted metadata. Use ModelRepository
 only for real executions. Never accept a client-selected owner. Until then,
 persistence tests use isolated repository fixtures.
 
@@ -484,7 +609,7 @@ HTTP -> RequestContext -> validating -> processing -> analysis_unavailable (501)
 Active states -> cancelled or expired
 ```
 
-Only validation and unavailability are implemented for valid public submissions.
+Valid public submissions prepare features before reporting unavailability.
 Completion and partial results are reserved for future processing. The following
 mapping describes compatibility, without enabling extra public endpoints.
 

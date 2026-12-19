@@ -2,25 +2,49 @@
   "additionalProperties": false,
   "properties": {
     "claimed_amount_minor_units": {
-      "maximum": 100000000,
-      "minimum": 1,
-      "title": "Claimed Amount Minor Units",
-      "type": "integer"
+      "anyOf": [
+        {
+          "maximum": 100000000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Claimed Amount Minor Units"
     },
     "claimed_payment_status": {
-      "enum": [
-        "pending",
-        "successful",
-        "failed",
-        "unknown"
+      "anyOf": [
+        {
+          "enum": [
+            "pending",
+            "successful",
+            "failed",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
       ],
-      "title": "Claimed Payment Status",
-      "type": "string"
+      "default": null,
+      "title": "Claimed Payment Status"
     },
     "currency": {
-      "const": "INR",
-      "title": "Currency",
-      "type": "string"
+      "anyOf": [
+        {
+          "const": "INR",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Currency"
     },
     "evidence_reference": {
       "pattern": "^[a-zA-Z0-9_-]{1,64}$",
@@ -28,11 +52,33 @@
       "type": "string"
     },
     "masked_transaction_reference": {
-      "maxLength": 500,
-      "minLength": 1,
-      "pattern": "^\\*{2,12}[A-Za-z0-9]{0,3}$",
-      "title": "Masked Transaction Reference",
-      "type": "string"
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "minLength": 1,
+          "pattern": "^\\*{2,12}[A-Za-z0-9]{0,3}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Masked Transaction Reference"
+    },
+    "sanitized_extracted_text": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sanitized Extracted Text"
     },
     "verification_provenance": {
       "enum": [
@@ -44,10 +90,6 @@
     }
   },
   "required": [
-    "masked_transaction_reference",
-    "claimed_amount_minor_units",
-    "currency",
-    "claimed_payment_status",
     "evidence_reference",
     "verification_provenance"
   ],

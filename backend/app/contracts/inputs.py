@@ -2,23 +2,41 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator, StrictStr, AfterValidator
 
-from .common import Contract, Text, Ref, Money, Confidence, Instant, Version, ValidationState, Refs, clean
+from .common import Contract, Text, Ref, Money, Confidence, Instant, Version, ValidationState, Refs, clean, reviewed, Reviewed
 from .enums import InputType, Channel, Language
 
-Upi = Annotated[StrictStr, Field(min_length=1, max_length=100, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9._-]*@[a-zA-Z0-9][a-zA-Z0-9.-]*$"), AfterValidator(clean)]
+def address(value):
+    if ".." in value or ".@" in value or value.endswith((".", "-")):
+        raise ValueError("Malformed payment address")
+    return clean(value)
+
+
+Upi = Annotated[StrictStr, Field(min_length=1, max_length=100, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9._-]*@[a-zA-Z0-9][a-zA-Z0-9.-]*$"), AfterValidator(address)]
 Masked = Annotated[StrictStr, Field(min_length=1, max_length=500, pattern=r"^\*{2,12}[A-Za-z0-9]{0,3}$"), AfterValidator(clean)]
 
 
 class Context(Contract):
     source: Channel
+    expected_amount_minor_units: Money | None = None
+    expected_recipient: Text | None = None
+    payment_purpose: Literal["personal","shopping","merchant","refund","bill","loan","recruitment","investment","donation","other","unknown"] | None = None
+    purpose_description: Reviewed | None = None
+    requested_action: Literal["send","receive","approve_collect","scan_qr","open_link","unknown"] | None = None
+    familiarity: Literal["known","previously_paid","first_time","unknown"] | None = None
+    details: Reviewed | None = None
+    claimed_sender: Text | None = None
+    origin: Literal["user_declared","user_corrected","ocr","document","speech","qr","uri"] | None = None
+    corrected_from: Literal["ocr","document","speech","qr","uri"] | None = None
 
 
 class ManualPayment(Contract):
     upi_id: Upi
     amount_minor_units: Money
     currency: Literal["INR"]
-    note: Text
-    intent: Literal["receive", "pay", "unknown", "send"]
+    claimed_recipient_name: Text | None = None
+    transaction_reference: Text | None = None
+    note: Reviewed | None = None
+    intent: Literal["receive", "pay", "unknown", "send", "verify", "unsure"]
 
 
 class UpiId(Contract):
@@ -27,18 +45,18 @@ class UpiId(Contract):
 
 
 class UpiLink(Contract):
-    link_text: Annotated[StrictStr, Field(min_length=1, max_length=500, pattern=r"^upi://pay\?.+"), AfterValidator(clean)]
+    link_text: Annotated[StrictStr, Field(min_length=1, max_length=500, pattern=r"^(?i:upi)://.+"), AfterValidator(reviewed)]
     source_channel: Channel
 
 
 class QRCode(Contract):
-    decoded_content: Text
+    decoded_content: Reviewed
     format_metadata: Version | None = None
     evidence_reference: Ref | None = None
 
 
 class Message(Contract):
-    sanitized_text: Text
+    sanitized_text: Reviewed
     masked_sender_reference: Masked | None = None
     source_channel: Channel
     language: Language
@@ -53,42 +71,49 @@ class ScamMessage(Message):
 
 
 class Screenshot(Contract):
-    sanitized_extracted_text: Text
+    sanitized_extracted_text: Reviewed
     evidence_reference: Ref
     extraction_metadata: Version | None = None
 
 
 class InvoiceFields(Contract):
-    description: Text
+    description: Reviewed
     invoice_reference: Ref | None = None
 
 
 class Invoice(Contract):
     extracted_fields: InvoiceFields
     merchant_reference: Ref | None = None
-    amount_minor_units: Money
-    currency: Literal["INR"]
+    amount_minor_units: Money | None = None
+    currency: Literal["INR"] | None = None
     evidence_reference: Ref
 
 
 class PaymentReceipt(Contract):
-    masked_transaction_reference: Masked
-    claimed_amount_minor_units: Money
-    currency: Literal["INR"]
-    claimed_payment_status: Literal["pending", "successful", "failed", "unknown"]
     evidence_reference: Ref
     verification_provenance: Literal["user_reported", "unverified"]
+    sanitized_extracted_text: Reviewed | None = None
+    masked_transaction_reference: Masked | None = None
+    claimed_amount_minor_units: Money | None = None
+    currency: Literal["INR"] | None = None
+    claimed_payment_status: Literal["pending", "successful", "failed", "unknown"] | None = None
+
+    @model_validator(mode="after")
+    def content(self):
+        if not self.sanitized_extracted_text and not (self.masked_transaction_reference and self.claimed_amount_minor_units and self.currency and self.claimed_payment_status):
+            raise ValueError("Missing receipt content")
+        return self
 
 
 class VoiceTranscript(Contract):
-    sanitized_transcript: Text
+    sanitized_transcript: Reviewed
     language: Language
     consent_reference: Ref
     transcription_confidence: Confidence | None = None
 
 
 class URL(Contract):
-    url_text: Annotated[StrictStr, Field(min_length=1, max_length=500, pattern=r"^https?://[A-Za-z0-9.-]+(?:[/?#].*)?$"), AfterValidator(clean)]
+    url_text: Annotated[StrictStr, Field(min_length=1, max_length=500, pattern=r"^(?i:https?)://[^\s]+$"), AfterValidator(reviewed)]
     source_channel: Channel
 
 
@@ -139,6 +164,10 @@ class InputEnvelope(Fields):
 
     @model_validator(mode="after")
     def provenance(self):
+        if self.context.corrected_from and self.context.origin != "user_corrected":
+            raise ValueError("Invalid correction source")
+        if self.input_type == "voice_transcript" and self.payload.transcription_confidence is not None and self.context.origin in ("user_declared","user_corrected"):
+            raise ValueError("Confidence belongs to machine transcript")
         if self.input_source != self.context.source or getattr(self.payload, "source_channel", self.input_source) != self.input_source:
             raise ValueError("Conflicting sources")
         if getattr(self.payload, "language", self.language) != self.language:
