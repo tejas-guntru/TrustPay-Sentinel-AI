@@ -1,6 +1,8 @@
 from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
+from app.database.readiness import current
 from pydantic import BaseModel
 
 router = APIRouter()
@@ -25,3 +27,17 @@ async def root() -> Root:
 @router.get("/api/health")
 async def health() -> Health:
     return Health()
+
+
+@router.get(
+    "/api/ready", responses={503: {"description": "Database or migration unavailable"}}
+)
+def ready(request: Request):
+    try:
+        with request.app.state.engine.connect() as connection:
+            if current(connection):
+                return {"status": "ready", "database": "connected", "schema": "current"}
+        result = {"status": "not_ready", "database": "connected", "schema": "outdated"}
+    except Exception:
+        result = {"status": "not_ready", "database": "unavailable", "schema": "unknown"}
+    return JSONResponse(result, status_code=503)

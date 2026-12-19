@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,12 +13,17 @@ class Settings(BaseSettings):
     )
     environment: Literal["development", "test", "production"] = "production"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    database_url: SecretStr = SecretStr("sqlite:///./trustpay.db")
+    database_echo: bool = False
+    recipient_hmac_key: SecretStr | None = None
     cors_origins: list[str] = []
 
     @field_validator("cors_origins")
     @classmethod
     def explicit_origins(cls, origins: list[str]) -> list[str]:
-        if any("*" in origin or not origin.startswith(("http://", "https://"))
-               for origin in origins):
+        if any(
+            "*" in origin or not origin.startswith(("http://", "https://"))
+            for origin in origins
+        ):
             raise ValueError("Use explicit HTTP or HTTPS origins")
         return origins
