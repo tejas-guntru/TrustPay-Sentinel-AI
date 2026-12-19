@@ -1,6 +1,11 @@
 package com.trustpay.sentinel;
 
 import android.app.Activity;
+import com.trustpay.sentinel.network.ApiClient;
+import com.trustpay.sentinel.network.ApiConfig;
+import com.trustpay.sentinel.network.ApiException;
+import com.trustpay.sentinel.models.AnalysisRequest;
+import java.math.BigDecimal;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.content.ClipData;
@@ -106,27 +111,81 @@ final class InputForms {
         Runnable fill=()->{upi.setText("refund-demo@upi");amt.setText("15000");note.setText("Urgent: Send payment to receive your refund. Do not tell anyone.");intent.setSelection(3);source.setSelection(3);context.setText("Fictional caller said a refund would be released after I send a processing fee.");claimed.setText("Fictional bank representative");};
         if(sample)fill.run();a.action(c,"Load fictional refund example",false,fill);
         TextView error=error(c);Button submit=a.button("Analyze request  →",true,()->{});a.add(c,submit,50,0);
-        submit.setOnClickListener(v->{
-            String id=value(upi);double price=amount(amt,false);
-            if(!upiValid(id)){error.setText(!qr.name.isEmpty()?"QR decoding is pending. Enter the fictional UPI ID manually.":"Enter a valid fictional UPI ID (name@handle). ");upi.requestFocus();return;}
-            if(price<0){error.setText("Enter an amount from ₹0.01 to ₹10,00,000.");return;}
+        Button local=a.button("Use on-device rules",false,()->{});
+        Button cancel=a.button("Cancel request",false,a.calls::cancel);
+        a.add(c,local,50,0);
+        a.add(c,cancel,50,0);
+        cancel.setVisibility(View.GONE);
+        local.setVisibility(View.GONE);
+        a.paragraph(c,a.backendMode
+            ? "Backend mode. Only payment fields and source category are sent. Use fictional data."
+            : "On-device rule-based analysis active.");
+        View.OnClickListener analyze = v -> {
+            if (!submit.isEnabled()) return;
+            local.setVisibility(View.GONE);
+            boolean remote=a.backendMode && v!=local;
+            String id=value(upi), message=value(note), description=value(context);
+            if (!upiValid(id)) {error.setText("Enter a fictional UPI ID (name@handle).");return;}
+            try {AnalysisRequest.minor(value(amt));}
+            catch(IllegalArgumentException e) {
+                error.setText("Use 0.01 to 10,00,000 rupees with at most two decimal places.");return;
+            }
             if(!require(note,error,"Payment note")||!require(context,error,"Request context"))return;
-            if(intent.getSelectedItemPosition()==0||source.getSelectedItemPosition()==0){error.setText("Choose the intention and request source.");return;}
-            int position=intent.getSelectedItemPosition();String direction=position==2||position==3?"receive":position==1||position==4||position==5?"pay":"unknown";
-            String intentLabel=selected(intent),sourceLabel=selected(source);String message=value(note),description=value(context);
+            int position=intent.getSelectedItemPosition(), sourceIndex=source.getSelectedItemPosition();
+            if(position==0||sourceIndex==0){error.setText("Choose the intention and request source.");return;}
+            if (AnalysisRequest.sensitive(description) || AnalysisRequest.sensitive(value(claimed))) {
+                error.setText("Remove credentials, private codes and account details.");return;
+            }
+            String direction=position==2||position==3?"receive":position==1||position==4||position==5?"pay":"unknown";
+            String[] sources={"","messaging_app","sms","phone_call","email","qr","payment_app","manual","other"};
+            AnalysisRequest request;
+            try {
+                request=new AnalysisRequest(id,value(amt),message,direction,sources[sourceIndex],a.lang,BuildConfig.VERSION_NAME);
+            } catch(IllegalArgumentException e) {
+                error.setText("Check the UPI ID and remove private codes or credentials from the note.");return;
+            }
+            String intentLabel=selected(intent),sourceLabel=selected(source);
             boolean claimedIdentityEntered=!value(claimed).isEmpty();
             int attachmentCount=(qr.name.isEmpty()?0:1)+(screenshot.name.isEmpty()?0:1)+(invoice.name.isEmpty()?0:1);
-            // Existing backend accepts only the basic request schema. Extra inputs stay native metadata.
-            String rawContext=description.substring(0,Math.min(500,description.length()));boolean useBackend=a.backendMode;
-            error.setText("");submit.setEnabled(false);submit.setText("Analyzing…");
+            ApiClient client;
+            try {client=remote?new ApiClient(endpoint(),BuildConfig.DEBUG):null;}
+            catch(IllegalArgumentException e) {
+                error.setText("Configure a valid backend in Settings.");local.setVisibility(View.VISIBLE);return;
+            }
+            boolean offline=remote && offline();
+            if(offline && !endpoint().startsWith("http://127.0.0.1:")) {
+                error.setText("Offline. Connect to a network or choose on-device rules.");
+                local.setVisibility(View.VISIBLE);return;
+            }
+            submit.setEnabled(false);
+            submit.setText("Checking payment details...");
+            cancel.setVisibility(View.VISIBLE);
+            error.setText("");
             ((InputMethodManager)a.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(submit.getWindowToken(),0);
-            a.workers.execute(()->{try{
-                JSONObject r=useBackend?a.analyzeBackend(id,price,message,direction,rawContext):RiskEngine.analyze(id,price,message,direction,rawContext);
-                r.put("intent_choice",intentLabel).put("request_source",sourceLabel).put("claimed_identity_supplied",claimedIdentityEntered).put("supporting_files_selected",attachmentCount);
+            a.calls.run(client,()->{
+                JSONObject r=remote ? client.analyze(request) :
+                    RiskEngine.analyze(id,BigDecimal.valueOf(request.paise,2),message,direction,description);
+                r.put("amount_minor_units",request.paise).put("intent_choice",intentLabel)
+                    .put("request_source",sourceLabel).put("claimed_identity_supplied",claimedIdentityEntered)
+                    .put("supporting_files_selected",attachmentCount);
                 r.put("observed_at",new SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.ROOT).format(Calendar.getInstance().getTime()));
-                a.runOnUiThread(()->{a.latest=r;a.save(r);if(a.page.equals("Analyze"))a.show("Risk assessment");});
-            }catch(Exception ex){a.runOnUiThread(()->{error.setText(useBackend?"Local API unavailable. Start FastAPI or disable API mode in Settings.":"Could not analyze the request.");submit.setText("Analyze request  →");submit.setEnabled(true);});}});
-        });
+                return r;
+            },r->{
+                a.latest=r;
+                a.save(r);
+                a.show("Risk assessment");
+            },failure->{
+                error.setText(remote?failure.getMessage():"Unable to complete local analysis.");
+                if(remote && failure.fallback) local.setVisibility(View.VISIBLE);
+                submit.setText(failure.fallback?"Retry analysis":"Analyze request");
+            },()->{
+                submit.setEnabled(true);
+                submit.setText("Analyze request");
+                cancel.setVisibility(View.GONE);
+            });
+        };
+        local.setOnClickListener(analyze);
+        submit.setOnClickListener(analyze);
         a.notice(a.body,"Never enter OTPs, UPI PINs, real banking passwords or private account information.",MainActivity.AMBER,0xfffff3d7);
     }
     void reports(){
@@ -211,6 +270,17 @@ final class InputForms {
         a.placeholderPage("R4 protected controls","All administrative operations must be enforced by the server.","RBAC and ownership checks","Protected audit records","Case authorization","Rate limiting and token validation");
     }
 
+    private String endpoint(){
+        if(!BuildConfig.DEBUG)return BuildConfig.BACKEND_URL;
+        String host=a.prefs.getString("api_host","10.0.2.2");
+        return a.prefs.getString("api_origin","http://"+host+":8000");
+    }
+
+    private boolean offline(){
+        android.net.ConnectivityManager manager=a.getSystemService(android.net.ConnectivityManager.class);
+        return manager!=null && manager.getActiveNetwork()==null;
+    }
+
     void settings(){
         LinearLayout c=a.card(a.body);a.title(c,"Language and accessibility");Spinner language=a.spinner(c,"Preferred warning language",a.languages,a.languageIndex());
         Switch voice=new Switch(a);voice.setText("Enable voice warnings");voice.setTextColor(MainActivity.INK);voice.setChecked(a.voiceEnabled);a.add(c,voice,-2,12);
@@ -220,7 +290,52 @@ final class InputForms {
         a.notice(c,a.warnings[a.languageIndex()],MainActivity.TEAL,0xffe0f4ef);a.action(c,"Listen to selected warning",false,a::speak);a.paragraph(c,"Settings apply after saving. Complete UI localization, reviewed fallback audio and device accessibility testing are pending.");
         LinearLayout guide=a.card(a.body);a.title(guide,"Onboarding");a.action(guide,"Start / replay four-step onboarding",false,()->a.onboarding(0));
         LinearLayout roles=a.card(a.body);a.title(roles,"Demo role preview");Spinner role=a.spinner(roles,"Preview dashboard as",new String[]{"User","Investigator","Admin"},a.role.equals("Admin")?2:a.role.equals("Investigator")?1:0);a.action(roles,"Switch UI preview",false,()->{a.role=selected(role);a.show("More");});a.paragraph(roles,"Preview selection never changes authentication or server permissions.");
-        LinearLayout api=a.card(a.body);a.title(api,"Optional local API connection");Switch toggle=new Switch(a);toggle.setText("Use local API instead of offline rules");toggle.setTextColor(MainActivity.INK);toggle.setChecked(a.backendMode);a.add(api,toggle,-2,12);Spinner host=a.spinner(api,"Connection",new String[]{"Android emulator (10.0.2.2)","USB adb reverse (127.0.0.1)"},a.prefs.getString("api_host","10.0.2.2").equals("127.0.0.1")?1:0);a.action(api,"Save API mode",true,()->{a.backendMode=toggle.isChecked();a.prefs.edit().putBoolean("backend",a.backendMode).putString("api_host",host.getSelectedItemPosition()==0?"10.0.2.2":"127.0.0.1").apply();toast("Local API settings saved.");});a.paragraph(api,"Existing starter API receives its basic schema only. Extra evidence fields are native UI previews, not uploaded.");
+        LinearLayout api=a.card(a.body);
+        a.title(api,"Backend connection");
+        Switch toggle=new Switch(a);
+        toggle.setText("Use backend for analysis requests");
+        toggle.setTextColor(MainActivity.INK);
+        toggle.setChecked(a.backendMode);
+        a.add(api,toggle,-2,12);
+        EditText address=BuildConfig.DEBUG ? field(api,"Development URL","http://10.0.2.2:8000",TEXT,1,255) : null;
+        if(address!=null) {
+            address.setText(endpoint());
+            a.paragraph(api,"Emulator: 10.0.2.2. USB reverse: 127.0.0.1. Use port 8000. HTTP is for synthetic data only.");
+        }
+        TextView status=error(api);
+        status.setText(a.backendMode?"Connection not checked.":"Local rule-based analysis active.");
+        a.action(api,"Save API mode",true,()->{
+            a.calls.cancel();
+            try {
+                if(toggle.isChecked() || (address!=null && !value(address).isEmpty())) {
+                    String url=ApiConfig.origin(address==null?endpoint():value(address),BuildConfig.DEBUG);
+                    if(BuildConfig.DEBUG) a.prefs.edit().putString("api_origin",url).apply();
+                }
+                a.backendMode=toggle.isChecked();
+                a.prefs.edit().putBoolean("backend",a.backendMode).apply();
+                status.setText(a.backendMode?"Saved. Test the connection.":"Local rule-based analysis active.");
+            } catch(IllegalArgumentException e) {status.setText("Enter an HTTPS origin or a private debug HTTP address.");}
+        });
+        Button test=a.button("Test connection",false,()->{});
+        a.add(api,test,50,0);
+        Button stop=a.button("Cancel check",false,a.calls::cancel);
+        a.add(api,stop,50,0);
+        stop.setVisibility(View.GONE);
+        test.setOnClickListener(v->{
+            ApiClient client;
+            try {client=new ApiClient(address==null?endpoint():value(address),BuildConfig.DEBUG);}
+            catch(IllegalArgumentException e){status.setText("Invalid or missing backend URL.");return;}
+            test.setEnabled(false);
+            if(address!=null)address.setEnabled(false);
+            stop.setVisibility(View.VISIBLE);
+            status.setText("Checking backend and database...");
+            a.calls.run(client,client::check,status::setText,failure->status.setText(failure.getMessage()),()->{
+                test.setEnabled(true);
+                if(address!=null)address.setEnabled(true);
+                stop.setVisibility(View.GONE);
+                status.setText("Connection not checked.");
+            });
+        });
         a.action(a.body,"Clear synthetic history",false,()->new android.app.AlertDialog.Builder(a).setTitle("Clear synthetic history?").setMessage("This removes local analyses on this device only.").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{a.history=new JSONArray();a.latest=null;a.draft="";a.prefs.edit().remove("history").apply();a.show("Home");}).show());
     }
 

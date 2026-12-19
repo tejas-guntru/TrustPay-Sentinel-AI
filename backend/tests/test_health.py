@@ -61,4 +61,4 @@ def test_cors():
 
 def test_docs():
     assert client.get("/docs").status_code == 200
-    assert set(client.get("/openapi.json").json()["paths"]) == {"/", "/api/health", "/api/ready"}
+    assert set(client.get("/openapi.json").json()["paths"]) == {"/", "/api/health", "/api/ready", "/api/analyze"}

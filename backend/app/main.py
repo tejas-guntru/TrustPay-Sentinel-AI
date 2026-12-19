@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.api.routes.analysis import router as analysis_router
 from app.api.routes.health import Health, Root, router
 from app.core.config import Settings
 from app.database.session import make_engine
@@ -54,6 +55,7 @@ def create_app(settings: Settings) -> FastAPI:
         return response
 
     api.include_router(router)
+    api.include_router(analysis_router)
     return api
 
 

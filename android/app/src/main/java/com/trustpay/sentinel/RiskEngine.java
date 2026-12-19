@@ -7,7 +7,7 @@ import java.util.UUID;
 
 /** Illustrative offline rules, not a calibrated fraud detector. */
 final class RiskEngine {
-    static JSONObject analyze(String upi, double amount, String note, String intent, String context) throws Exception {
+    static JSONObject analyze(String upi, java.math.BigDecimal amount, String note, String intent, String context) throws Exception {
         long start = System.nanoTime();
         String text = (note + " " + context).toLowerCase(Locale.ROOT);
         int score = 0;
@@ -32,6 +32,6 @@ final class RiskEngine {
             .put("reason_codes", codes).put("reasons", reasons)
             .put("missing_data", new JSONArray().put("Verified recipient identity").put("Historical journey evidence").put("QR verification").put("Verified community reports"))
             .put("recommended_action", "Pause and independently verify the recipient and purpose before paying.")
-            .put("elapsed_ms", (System.nanoTime() - start) / 1_000_000.0).put("source", "Offline starter rules");
+            .put("elapsed_ms", (System.nanoTime() - start) / 1_000_000.0).put("source", "On-device rule-based analysis");
     }
 }
