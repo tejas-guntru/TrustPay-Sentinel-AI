@@ -92,7 +92,7 @@ SPECS={
     "cluster":("Activity clusters","standard scaling + DBSCAN"),
     "account":("Account activity","isolation forest + temporal checks"),
     "history":("Analysis history","isolation forest + temporal checks"),
-    "risk":("Provisional contribution","random forest regression"),
+    "risk":("Provisional contribution","random forest regression + evidence groups"),
     "fraud":("Fraud prototype","random forest classification")}
 REASONS={"3.2":"PAYMENT_INTENT_CONTRADICTION","3.4":"UNUSUAL_AMOUNT","3.7":"SUSPICIOUS_QR_CONTENT",
          "3.8":"SUSPICIOUS_URL","3.9":"RECIPIENT_IDENTITY_MISMATCH","3.12":"PAYMENT_CONFIRMATION_UNVERIFIED",
@@ -148,6 +148,9 @@ def evaluate(key,f,ctx,prior):
             indicators["new"]=prior["3.3"].risk_score/100
         if clf.contradictions(f): indicators["contradiction"]=1
         if f.get("requested_action") in clf.DEBIT: indicators["debit"]=1
+        if key=="risk":
+            from .context_score import enrich
+            enrich(f,indicators,prior,clf.text_of(f))
         return clf.risk_model(key,f,indicators)
     raise KeyError(key)
 
@@ -174,6 +177,8 @@ class Engine:
             error="MODEL_EXECUTION_FAILED"
         status="skipped" if skip else "failed" if error else "insufficient_evidence" if score is None else "completed"
         level="unknown" if score is None else "critical" if score>=90 else "high" if score>=70 else "medium" if score>=35 else "low"
+        if key=="risk" and label:
+            level=label.lower()
         reasons=[]
         if status=="insufficient_evidence": reasons.append("INSUFFICIENT_EVIDENCE")
         if status=="completed":

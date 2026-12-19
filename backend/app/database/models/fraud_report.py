@@ -4,6 +4,7 @@ from app.database.base import Base, reference, choice, timestamp, utcnow, compos
 
 
 class FraudReport(Base):
+    document = mapped_column(sa.LargeBinary)
     __tablename__ = "fraud_reports"
     analysis_session_id = mapped_column(sa.Uuid, nullable=False)
     user_id = reference("users")

@@ -49,6 +49,27 @@ def create_app(settings: Settings) -> FastAPI:
 
     api.include_router(router)
     api.include_router(analysis_router)
+    import os
+    if settings.environment=="development" and os.getenv("TRUSTPAY_LAB")=="1":
+        from app.api.routes.lab import router as lab
+        from app.security.demo import keys
+        api.state.settings=settings
+        api.state.sign,api.state.seal=keys(settings)
+        api.include_router(lab)
+
+        @api.middleware("http")
+        async def limits(request,call_next):
+            if request.url.path.startswith("/api/lab/"):
+                from starlette.responses import JSONResponse
+                if request.client.host not in ("127.0.0.1","::1","testclient") and request.url.scheme!="https":
+                    return JSONResponse({},403)
+                if request.method=="POST":
+                    size=request.headers.get("content-length","")
+                    if not size.isdigit() or int(size)>65536 or "transfer-encoding" in request.headers:
+                        return JSONResponse({},413)
+            result=await call_next(request)
+            result.headers["Cache-Control"]="no-store"
+            return result
     return api
 
 
