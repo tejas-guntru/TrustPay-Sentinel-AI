@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "request_id": "synthetic-server-request",
+  "error_code": "INVALID_AMOUNT",
+  "message": "Enter a valid payment amount.",
+  "field_errors": [
+    {
+      "field": "payload.amount_minor_units",
+      "code": "OUT_OF_RANGE"
+    }
+  ],
+  "retryable": false
+}

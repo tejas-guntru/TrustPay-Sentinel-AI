@@ -1,0 +1,91 @@
+{
+  "$defs": {
+    "Action": {
+      "enum": [
+        "proceed_with_caution",
+        "verify_recipient",
+        "verify_payment_purpose",
+        "contact_trusted_person",
+        "recommend_cancellation",
+        "report_suspicious_activity",
+        "insufficient_information"
+      ],
+      "title": "Action",
+      "type": "string"
+    },
+    "InterventionType": {
+      "enum": [
+        "contextual_warning",
+        "recipient_verification",
+        "purpose_verification",
+        "trusted_contact_assistance",
+        "cooling_off_recommendation",
+        "dead_mans_switch",
+        "trustpay_deal"
+      ],
+      "title": "InterventionType",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "evidence_references": {
+      "items": {
+        "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Evidence References",
+      "type": "array"
+    },
+    "intervention_type": {
+      "$ref": "#/$defs/InterventionType"
+    },
+    "recommendation_status": {
+      "enum": [
+        "pending",
+        "displayed",
+        "acknowledged",
+        "resolved",
+        "expired",
+        "cancelled"
+      ],
+      "title": "Recommendation Status",
+      "type": "string"
+    },
+    "recommended_action": {
+      "$ref": "#/$defs/Action"
+    },
+    "requires_user_confirmation": {
+      "title": "Requires User Confirmation",
+      "type": "boolean"
+    },
+    "verification_questions": {
+      "items": {
+        "maxLength": 500,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 8,
+      "title": "Verification Questions",
+      "type": "array"
+    },
+    "warning_message": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Warning Message",
+      "type": "string"
+    }
+  },
+  "required": [
+    "intervention_type",
+    "recommendation_status",
+    "warning_message",
+    "verification_questions",
+    "recommended_action",
+    "evidence_references",
+    "requires_user_confirmation"
+  ],
+  "title": "InterventionRecommendation",
+  "type": "object"
+}

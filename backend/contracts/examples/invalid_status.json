@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "request_id": "synthetic-server-request",
+  "client_request_id": "synthetic-request-001",
+  "status": "safe",
+  "analysis_source": "backend",
+  "assessment": null,
+  "model_outputs": [],
+  "interventions": [],
+  "warnings": [
+    "MODEL_UNAVAILABLE"
+  ],
+  "message": "Request validated. Backend fraud detection is not yet available.",
+  "processing_time_ms": 4
+}

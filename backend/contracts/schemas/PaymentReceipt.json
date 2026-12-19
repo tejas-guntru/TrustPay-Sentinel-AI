@@ -1,0 +1,56 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "claimed_amount_minor_units": {
+      "maximum": 100000000,
+      "minimum": 1,
+      "title": "Claimed Amount Minor Units",
+      "type": "integer"
+    },
+    "claimed_payment_status": {
+      "enum": [
+        "pending",
+        "successful",
+        "failed",
+        "unknown"
+      ],
+      "title": "Claimed Payment Status",
+      "type": "string"
+    },
+    "currency": {
+      "const": "INR",
+      "title": "Currency",
+      "type": "string"
+    },
+    "evidence_reference": {
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+      "title": "Evidence Reference",
+      "type": "string"
+    },
+    "masked_transaction_reference": {
+      "maxLength": 500,
+      "minLength": 1,
+      "pattern": "^\\*{2,12}[A-Za-z0-9]{0,3}$",
+      "title": "Masked Transaction Reference",
+      "type": "string"
+    },
+    "verification_provenance": {
+      "enum": [
+        "user_reported",
+        "unverified"
+      ],
+      "title": "Verification Provenance",
+      "type": "string"
+    }
+  },
+  "required": [
+    "masked_transaction_reference",
+    "claimed_amount_minor_units",
+    "currency",
+    "claimed_payment_status",
+    "evidence_reference",
+    "verification_provenance"
+  ],
+  "title": "PaymentReceipt",
+  "type": "object"
+}

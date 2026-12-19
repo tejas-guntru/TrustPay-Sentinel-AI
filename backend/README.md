@@ -1,6 +1,6 @@
 # TrustPay Sentinel AI backend
 
-Phase 1, Task 1.3 adds a validation-only Android gateway to the existing storage and readiness foundation. The FastAPI factory in
+Phase 1, Task 1.4 adds versioned API contracts to the existing storage and readiness foundation. The FastAPI factory in
 `app/main.py` registers the routes and response models in
 `app/api/routes/health.py`. Middleware assigns a fresh UUID to each request,
 returns it in `X-Request-ID` and converts unexpected handler errors to a
@@ -226,71 +226,171 @@ Direct SQL and bulk operations bypass ORM validation.
   dependent rows before purging. Retain required evidence and audit history
   with a minimized owner record. No automatic purge or retention schedule exists.
 
-## Android integration (Phase 1, Task 1.3)
+## Standard API contracts (Phase 1, Task 1.4)
 
-The Java Analyze form validates fictional inputs and either runs RiskEngine
-locally or sends one request through ApiClient (HttpURLConnection). Settings
-checks GET /api/health and GET /api/ready separately. A current database
-does not imply that detection is available. The backend validates the POST
-without opening a database session. It never processes a payment.
+**Available today.** POST /api/analyze accepts synthetic manual payments and
+validates them without storing them. Both versions return HTTP 501 for valid
+requests because backend detection is unavailable. GET /api/health and
+GET /api/ready check liveness and database readiness independently.
+The Android Analyze screen uses 1.0. The optional on-device rules run separately
+and keep their own label, scores and history. No fusion occurs.
 
-### Preliminary contract
+### Version policy
 
-POST /api/analyze accepts application/json up to 8192 bytes. The following
-synthetic example uses integer paise. Only manual_payment and INR are supported.
+- API schema 0.1 retains the flat manual request, legacy rupee adapter and
+  flat 501 response with null risk and confidence. The adapter requires exactly
+  one amount representation. Use an exact rupee decimal string with at most
+  two decimal places if amount_minor_units is absent. The old serializer
+  AnalysisRequest.json() remains available. Parsed v0.1 field errors retain
+  detail and request_id. Transport failures before version detection use 1.0
+  errors. Unsupported versions are rejected without inference or retries.
+- API schema 1.0 separates metadata from payload. It supports integer INR paise
+  only, from 1 through 100000000. No legacy amount alias is allowed. The client
+  version 0.2.0 identifies the app independently of the schema. captured_at
+  is an offset-aware capture time, optional for older sources. Missing times
+  stay absent or null. The adapter preserves source and intent and never
+  converts scores. Client and server IDs have distinct roles. Android checks
+  the echoed client ID before using a response.
+- Introduce incompatible fields through a new explicit version and adapter.
+  Run both fixture suites and coordinate client rollout before retiring a
+  version. Strict consumers reject unknown fields, even optional additions.
+
+### Wire examples
+
+Synthetic 1.0 manual payment, from backend/contracts/examples/request.json:
 
 ```json
 {
-  "schema_version": "0.1",
+  "schema_version": "1.0",
   "client_request_id": "synthetic-request-001",
   "input_type": "manual_payment",
-  "upi_id": "demo@example",
-  "amount_minor_units": 15050,
-  "currency": "INR",
-  "note": "Refund verification",
-  "intent": "receive",
-  "context": {"source": "manual"},
+  "input_source": "manual",
   "language": "en",
-  "client_version": "0.2.0"
+  "client_version": "0.2.0",
+  "captured_at": "2026-01-01T00:00:00Z",
+  "payload": {
+    "upi_id": "demo@example",
+    "amount_minor_units": 15050,
+    "currency": "INR",
+    "note": "Refund verification",
+    "intent": "receive"
+  },
+  "context": {
+    "source": "manual"
+  }
 }
 ```
 
-The original form text goes through BigDecimal. The allowed range is 1 to
-100000000 paise, matching the form ceiling of INR 1000000. The compatibility
-adapter accepts an amount in rupees instead of amount_minor_units within
-the versioned envelope. Use a decimal string with up to two fractional digits.
-Both keys together are rejected. The unversioned client must upgrade.
-Languages are en, te and hi. Client IDs are opaque correlation labels.
-The server generates a separate UUID and returns it in X-Request-ID.
+A 1.0 response carries schema_version, request_id, client_request_id, status,
+analysis_source, assessment, model_outputs, interventions, warnings, message
+and processing_time_ms. The elapsed value measures request reading and validation
+using a monotonic clock in whole milliseconds. Zero is possible. The current
+response always has status analysis_unavailable, source backend, a null
+assessment, empty outputs and interventions and warning MODEL_UNAVAILABLE.
+See backend/contracts/examples/unavailable.json for a fixture.
 
-A validated request returns HTTP 501. Example response from local verification:
+A 1.0 error contains schema_version, request_id, error_code, message, field_errors
+and retryable. The field list uses only predefined names and issue codes.
+HTTP 400 covers malformed or duplicate JSON, 413 the 8192-byte body limit,
+415 the media type and 422 invalid fields, unsupported input or version.
+Android uses local error text and never renders raw server failures.
+The client accepts at most 32768 response bytes, uses 5-second connection
+and 15-second read timeouts with a 20-second UI deadline, and does not
+automatically retry POST requests. Invalid entries must be corrected. Timeout,
+unavailability and network errors allow explicit local analysis. Cancellation,
+navigation and repeated taps cannot commit an incomplete response to history.
 
-```json
-{
-  "schema_version": "0.1",
-  "request_id": "f46f2962-5dd4-47e1-9699-7aa2bf11e93a",
-  "status": "analysis_unavailable",
-  "analysis_source": "backend",
-  "risk_score": null,
-  "confidence": null,
-  "risk_level": "unknown",
-  "reasons": [],
-  "recommended_action": "insufficient_information",
-  "message": "Request validated. Backend fraud detection is not yet available."
-}
+### Pipeline inventory
+
+Python definitions live in backend/app/contracts. See backend/contracts/schemas
+for the generated field types and bounds, and backend/contracts/examples for
+positive and negative examples. The request input_type selects the payload.
+Context source and input_source must agree. Source and language must also
+match any corresponding payload fields. Only the first row is public today.
+
+| Input | Contract fields |
+| --- | --- |
+| manual_payment | Fictional UPI ID, integer paise, INR, note and intent |
+| upi_id | Identifier and optional declared name |
+| upi_link | UPI link text and source channel |
+| qr_code | Previously decoded content, optional format and evidence ID |
+| sms | Sanitized text, optional masked sender, SMS source and language |
+| scam_message | Sanitized text, optional masked sender, source and language |
+| screenshot | Extracted text, evidence ID and optional extraction metadata |
+| invoice | Sanitized description and optional invoice and merchant references, paise, INR and evidence ID |
+| payment_receipt | Masked reference, claimed amount and status, currency, evidence ID and unverified or user-reported provenance |
+| voice_transcript | Sanitized text, language, required consent ID and optional confidence |
+| url | HTTP or HTTPS text and channel, never fetched |
+
+The remaining stages are data definitions only.
+
+1. NormalizedInput records normalization version, source, input ID and time.
+   Missing and invalid states have null fields. Invalid and partial states
+   carry errors. No extractor, decoder, URL client or transcription runs.
+2. ExtractedFeatureSet retains the input ID, version, extraction status, warnings
+   and missing names. Each feature records its method, version, source, time
+   and optional confidence. Values can be Boolean, signed 64-bit integer,
+   finite decimal, text or a labeled list of up to 16 scalars. Missing values
+   never become zero or false.
+3. EvidenceReference separates user-provided, local, model, authorized external
+   and synthetic origins. Only authorized external provenance permits the
+   externally_verified label. This constraint cannot verify an external claim.
+   ModelInput binds source, features and normalized input to one reference and
+   permits only policy and consent metadata. Supply authorized evidence only.
+   Call check_evidence on any returned references before later persistence.
+4. ModelOutput separates the score (integer 0–100), confidence (0–1), risk
+   label and sufficiency. Failed, skipped or insufficient results have null
+   scores and confidence with unknown risk. Failures require an error code.
+   backend/contracts/reasons.json maps reserved codes to localization keys for
+   en, te and hi. No translations or detection capabilities are implied.
+5. RiskAssessment records positive revision numbers, the engine version,
+   outputs, missing model IDs, reason codes, explanation, action and timestamp.
+   Partial results require a completed model and an explicit gap. Unavailable
+   results cannot claim a score or safety. No thresholds or fusion are defined.
+6. InterventionRecommendation records warning type, status, questions,
+   evidence IDs, action and confirmation flag. It cannot block or execute
+   a payment. Android displays only validated completed backend results.
+   Synthetic scored examples are fixtures for tests only.
+
+### Database mapping and boundaries
+
+Input types, execution status, risk level, action and intervention values
+follow the existing constraints. Map language en/te/hi to English/Telugu/Hindi.
+Map integer and decimal features to numeric, string to categorical and keep
+boolean and structured unchanged. Analysis partial and analysis_unavailable
+are wire states with no direct database session status. Never persist them as
+completed sessions. Map recommendation_status to intervention_status only
+after an intervention exists. Model indicators are not uploaded evidence.
+The current route never accepts owner IDs or opens a database session.
+No migration or change to the older JSON storage allowlists is included.
+Authentication, verified ownership, authorization and persistence remain future
+work. Do not write full envelopes into the existing normalized metadata column.
+
+### Contract generation and cross-platform checks
+
+Use Python 3.12, JDK 21 and SDK 35. From the repository root in PowerShell:
+
+```powershell
+Set-Location 'C:\Users\tallu\TrustPay-Sentinel-AI'
+$env:ANDROID_HOME = "$HOME\AppData\Local\Android\Sdk"
+Set-Location backend
+.\.venv\Scripts\python.exe -m app.contracts.generate
+Set-Location ..\android
+.\gradlew.bat testDebugUnitTest assembleDebug assembleDebugAndroidTest --max-workers=2
+Set-Location ..\backend
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The app offers on-device rules explicitly on 501, timeout, malformed response,
-unreachable server, rate limit or server failure. Invalid inputs must be corrected.
-400, 413, 415 and 422 are input errors. 401 and 403 identify access problems.
-503 on readiness distinguishes unavailable storage from incomplete migrations.
-Retry is manual. No incomplete result enters history. The provisional 200 parser
-requires a completed assessment, numeric score and confidence, risk level,
-reasons, action and backend attribution. No backend currently produces one.
-
-The client uses 5-second connect, 15-second read and 20-second UI deadlines.
-Responses are bounded to 32768 bytes. Cancellation, navigation and Activity
-stop invalidate pending callbacks. A timeout cannot retract a request already sent.
+The generator uses the pinned Pydantic 2.14.4 and writes the individual schemas, localization keys, a fixed Python
+request from legacy.json and the Android resource trustpay-contracts.json.
+The JVM tests consume shared JSON from the repository and emit a synthetic
+request under android/app/build/contracts. Python validates the saved Java
+snapshot and the local JVM output when present. Run Gradle first to exercise
+both directions. A drift test compares regenerated content with saved files.
+JSON Schema describes structure. Run the validators too for discriminator
+matching, state consistency, provenance, sensitive text and duplicate keys.
+The Android Wire reader implements only the emitted wire subset. Review it
+when changing schema keywords. Swagger documents both request versions.
 
 ### Local setup from Windows PowerShell
 
@@ -344,8 +444,13 @@ Run live with Uvicorn running, then stop Uvicorn with Ctrl+C before offline.
 ```powershell
 & $adb install -r app\build\outputs\apk\androidTest\debug\app-debug-androidTest.apk
 $runner = 'com.trustpay.sentinel.test/com.trustpay.sentinel.IntegrationChecks'
-& $adb shell am instrument -w -e mode live $runner
+# The default live origin is http://10.0.2.2:8000.
+# Use this explicit reverse tunnel when the emulator lacks a host network route.
+& $adb reverse tcp:8000 tcp:8000
+& $adb shell am instrument -w -e mode live -e origin http://127.0.0.1:8000 $runner
+& $adb reverse --remove tcp:8000
 & $adb shell am instrument -w -e mode mock $runner
+# Stop Uvicorn in the server shell before the offline group.
 & $adb shell am instrument -w -e mode offline $runner
 ```
 

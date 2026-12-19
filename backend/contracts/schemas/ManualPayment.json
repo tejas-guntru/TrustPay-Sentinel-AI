@@ -1,0 +1,48 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "amount_minor_units": {
+      "maximum": 100000000,
+      "minimum": 1,
+      "title": "Amount Minor Units",
+      "type": "integer"
+    },
+    "currency": {
+      "const": "INR",
+      "title": "Currency",
+      "type": "string"
+    },
+    "intent": {
+      "enum": [
+        "receive",
+        "pay",
+        "unknown",
+        "send"
+      ],
+      "title": "Intent",
+      "type": "string"
+    },
+    "note": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Note",
+      "type": "string"
+    },
+    "upi_id": {
+      "maxLength": 100,
+      "minLength": 1,
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*@[a-zA-Z0-9][a-zA-Z0-9.-]*$",
+      "title": "Upi Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "upi_id",
+    "amount_minor_units",
+    "currency",
+    "note",
+    "intent"
+  ],
+  "title": "ManualPayment",
+  "type": "object"
+}

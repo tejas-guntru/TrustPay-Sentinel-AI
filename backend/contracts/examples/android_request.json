@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "client_request_id": "643e6719-f542-490d-b874-a278df85bd56",
+  "input_type": "manual_payment",
+  "context": {
+    "source": "manual"
+  },
+  "language": "en",
+  "client_version": "0.2.0",
+  "payload": {
+    "upi_id": "demo@example",
+    "amount_minor_units": 15050,
+    "currency": "INR",
+    "note": "Refund verification",
+    "intent": "receive"
+  },
+  "input_source": "manual",
+  "captured_at": "2026-12-19T06:55:40.108Z"
+}

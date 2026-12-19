@@ -1,0 +1,1372 @@
+{
+  "Action": {
+    "enum": [
+      "proceed_with_caution",
+      "verify_recipient",
+      "verify_payment_purpose",
+      "contact_trusted_person",
+      "recommend_cancellation",
+      "report_suspicious_activity",
+      "insufficient_information"
+    ],
+    "title": "Action",
+    "type": "string"
+  },
+  "AnalysisRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "amount_minor_units": {
+        "maximum": 100000000,
+        "minimum": 1,
+        "title": "Amount Minor Units",
+        "type": "integer"
+      },
+      "client_request_id": {
+        "pattern": "^[A-Za-z0-9_-]{1,64}$",
+        "title": "Client Request Id",
+        "type": "string"
+      },
+      "client_version": {
+        "pattern": "^[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}$",
+        "title": "Client Version",
+        "type": "string"
+      },
+      "context": {
+        "$ref": "#/$defs/app__schemas__analysis__Context"
+      },
+      "currency": {
+        "const": "INR",
+        "title": "Currency",
+        "type": "string"
+      },
+      "input_type": {
+        "const": "manual_payment",
+        "title": "Input Type",
+        "type": "string"
+      },
+      "intent": {
+        "enum": [
+          "receive",
+          "pay",
+          "unknown",
+          "send"
+        ],
+        "title": "Intent",
+        "type": "string"
+      },
+      "language": {
+        "enum": [
+          "en",
+          "te",
+          "hi"
+        ],
+        "title": "Language",
+        "type": "string"
+      },
+      "note": {
+        "maxLength": 500,
+        "minLength": 1,
+        "title": "Note",
+        "type": "string"
+      },
+      "schema_version": {
+        "const": "0.1",
+        "title": "Schema Version",
+        "type": "string"
+      },
+      "upi_id": {
+        "maxLength": 100,
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*@[a-zA-Z0-9][a-zA-Z0-9.-]*$",
+        "title": "Upi Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "schema_version",
+      "client_request_id",
+      "input_type",
+      "upi_id",
+      "amount_minor_units",
+      "currency",
+      "note",
+      "intent",
+      "context",
+      "language",
+      "client_version"
+    ],
+    "title": "AnalysisRequest",
+    "type": "object"
+  },
+  "AnalysisResponse": {
+    "additionalProperties": false,
+    "properties": {
+      "analysis_source": {
+        "$ref": "#/$defs/AnalysisSource"
+      },
+      "assessment": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/RiskAssessment"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "client_request_id": {
+        "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+        "title": "Client Request Id",
+        "type": "string"
+      },
+      "interventions": {
+        "items": {
+          "$ref": "#/$defs/InterventionRecommendation"
+        },
+        "maxItems": 8,
+        "title": "Interventions",
+        "type": "array"
+      },
+      "message": {
+        "maxLength": 500,
+        "minLength": 1,
+        "title": "Message",
+        "type": "string"
+      },
+      "model_outputs": {
+        "items": {
+          "$ref": "#/$defs/ModelOutput"
+        },
+        "maxItems": 32,
+        "title": "Model Outputs",
+        "type": "array"
+      },
+      "processing_time_ms": {
+        "maximum": 2147483647,
+        "minimum": 0,
+        "title": "Processing Time Ms",
+        "type": "integer"
+      },
+      "request_id": {
+        "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+        "title": "Request Id",
+        "type": "string"
+      },
+      "schema_version": {
+        "const": "1.0",
+        "title": "Schema Version",
+        "type": "string"
+      },
+      "status": {
+        "$ref": "#/$defs/AnalysisStatus"
+      },
+      "warnings": {
+        "items": {
+          "$ref": "#/$defs/ReasonCode"
+        },
+        "maxItems": 15,
+        "title": "Warnings",
+        "type": "array"
+      }
+    },
+    "required": [
+      "schema_version",
+      "request_id",
+      "client_request_id",
+      "status",
+      "analysis_source",
+      "assessment",
+      "model_outputs",
+      "interventions",
+      "warnings",
+      "message",
+      "processing_time_ms"
+    ],
+    "title": "AnalysisResponse",
+    "type": "object"
+  },
+  "AnalysisSource": {
+    "enum": [
+      "backend",
+      "on_device_rules"
+    ],
+    "title": "AnalysisSource",
+    "type": "string"
+  },
+  "AnalysisStatus": {
+    "enum": [
+      "pending",
+      "processing",
+      "completed",
+      "partial",
+      "failed",
+      "cancelled",
+      "analysis_unavailable"
+    ],
+    "title": "AnalysisStatus",
+    "type": "string"
+  },
+  "ApiError": {
+    "additionalProperties": false,
+    "properties": {
+      "error_code": {
+        "enum": [
+          "INVALID_AMOUNT",
+          "INVALID_INPUT",
+          "UNSUPPORTED_VERSION",
+          "UNSUPPORTED_INPUT",
+          "INVALID_JSON",
+          "REQUEST_TOO_LARGE",
+          "UNSUPPORTED_MEDIA"
+        ],
+        "title": "Error Code",
+        "type": "string"
+      },
+      "field_errors": {
+        "items": {
+          "$ref": "#/$defs/FieldError"
+        },
+        "maxItems": 16,
+        "title": "Field Errors",
+        "type": "array"
+      },
+      "message": {
+        "maxLength": 500,
+        "minLength": 1,
+        "title": "Message",
+        "type": "string"
+      },
+      "request_id": {
+        "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+        "title": "Request Id",
+        "type": "string"
+      },
+      "retryable": {
+        "title": "Retryable",
+        "type": "boolean"
+      },
+      "schema_version": {
+        "const": "1.0",
+        "default": "1.0",
+        "title": "Schema Version",
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id",
+      "error_code",
+      "message",
+      "field_errors",
+      "retryable"
+    ],
+    "title": "ApiError",
+    "type": "object"
+  },
+  "Channel": {
+    "enum": [
+      "manual",
+      "sms",
+      "messaging_app",
+      "phone_call",
+      "email",
+      "qr",
+      "payment_app",
+      "other"
+    ],
+    "title": "Channel",
+    "type": "string"
+  },
+  "EvidenceReference": {
+    "additionalProperties": false,
+    "properties": {
+      "confidence": {
+        "anyOf": [
+          {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Confidence"
+      },
+      "evidence_id": {
+        "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+        "title": "Evidence Id",
+        "type": "string"
+      },
+      "evidence_type": {
+        "enum": [
+          "screenshot",
+          "qr_image",
+          "invoice",
+          "payment_receipt",
+          "message",
+          "transcript",
+          "transaction_reference",
+          "indicator"
+        ],
+        "title": "Evidence Type",
+        "type": "string"
+      },
+      "field_reference": {
+        "anyOf": [
+          {
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Field Reference"
+      },
+      "sanitized_description": {
+        "maxLength": 500,
+        "minLength": 1,
+        "title": "Sanitized Description",
+        "type": "string"
+      },
+      "source_reference": {
+        "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+        "title": "Source Reference",
+        "type": "string"
+      },
+      "source_type": {
+        "enum": [
+          "user_provided",
+          "locally_extracted",
+          "model_generated",
+          "authorized_external",
+          "synthetic_fixture"
+        ],
+        "title": "Source Type",
+        "type": "string"
+      },
+      "verification_status": {
+        "enum": [
+          "unverified",
+          "externally_verified",
+          "failed"
+        ],
+        "title": "Verification Status",
+        "type": "string"
+      }
+    },
+    "required": [
+      "evidence_id",
+      "evidence_type",
+      "source_type",
+      "source_reference",
+      "sanitized_description",
+      "verification_status"
+    ],
+    "title": "EvidenceReference",
+    "type": "object"
+  },
+  "ExecutionStatus": {
+    "enum": [
+      "completed",
+      "skipped",
+      "failed",
+      "insufficient_evidence"
+    ],
+    "title": "ExecutionStatus",
+    "type": "string"
+  },
+  "FieldError": {
+    "additionalProperties": false,
+    "properties": {
+      "code": {
+        "enum": [
+          "INVALID",
+          "OUT_OF_RANGE",
+          "UNSUPPORTED"
+        ],
+        "title": "Code",
+        "type": "string"
+      },
+      "field": {
+        "enum": [
+          "payload.amount_minor_units",
+          "payload",
+          "input_type",
+          "schema_version",
+          "request"
+        ],
+        "title": "Field",
+        "type": "string"
+      }
+    },
+    "required": [
+      "field",
+      "code"
+    ],
+    "title": "FieldError",
+    "type": "object"
+  },
+  "InputEnvelope": {
+    "additionalProperties": false,
+    "properties": {
+      "captured_at": {
+        "anyOf": [
+          {
+            "format": "date-time",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Captured At"
+      },
+      "client_request_id": {
+        "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+        "title": "Client Request Id",
+        "type": "string"
+      },
+      "client_version": {
+        "pattern": "^[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}$",
+        "title": "Client Version",
+        "type": "string"
+      },
+      "context": {
+        "$ref": "#/$defs/app__contracts__inputs__Context"
+      },
+      "input_source": {
+        "$ref": "#/$defs/Channel"
+      },
+      "input_type": {
+        "$ref": "#/$defs/InputType"
+      },
+      "language": {
+        "$ref": "#/$defs/Language"
+      },
+      "payload": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ManualPayment"
+          },
+          {
+            "$ref": "#/$defs/UpiId"
+          },
+          {
+            "$ref": "#/$defs/UpiLink"
+          },
+          {
+            "$ref": "#/$defs/QRCode"
+          },
+          {
+            "$ref": "#/$defs/SMS"
+          },
+          {
+            "$ref": "#/$defs/ScamMessage"
+          },
+          {
+            "$ref": "#/$defs/Screenshot"
+          },
+          {
+            "$ref": "#/$defs/Invoice"
+          },
+          {
+            "$ref": "#/$defs/PaymentReceipt"
+          },
+          {
+            "$ref": "#/$defs/VoiceTranscript"
+          },
+          {
+            "$ref": "#/$defs/URL"
+          }
+        ],
+        "title": "Payload"
+      },
+      "schema_version": {
+        "const": "1.0",
+        "title": "Schema Version",
+        "type": "string"
+      }
+    },
+    "required": [
+      "input_type",
+      "schema_version",
+      "client_request_id",
+      "input_source",
+      "language",
+      "client_version",
+      "payload",
+      "context"
+    ],
+    "title": "InputEnvelope",
+    "type": "object"
+  },
+  "InputType": {
+    "enum": [
+      "manual_payment",
+      "upi_id",
+      "upi_link",
+      "qr_code",
+      "sms",
+      "scam_message",
+      "screenshot",
+      "invoice",
+      "payment_receipt",
+      "voice_transcript",
+      "url"
+    ],
+    "title": "InputType",
+    "type": "string"
+  },
+  "InterventionRecommendation": {
+    "additionalProperties": false,
+    "properties": {
+      "evidence_references": {
+        "items": {
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "type": "string"
+        },
+        "maxItems": 32,
+        "title": "Evidence References",
+        "type": "array"
+      },
+      "intervention_type": {
+        "$ref": "#/$defs/InterventionType"
+      },
+      "recommendation_status": {
+        "enum": [
+          "pending",
+          "displayed",
+          "acknowledged",
+          "resolved",
+          "expired",
+          "cancelled"
+        ],
+        "title": "Recommendation Status",
+        "type": "string"
+      },
+      "recommended_action": {
+        "$ref": "#/$defs/Action"
+      },
+      "requires_user_confirmation": {
+        "title": "Requires User Confirmation",
+        "type": "boolean"
+      },
+      "verification_questions": {
+        "items": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "maxItems": 8,
+        "title": "Verification Questions",
+        "type": "array"
+      },
+      "warning_message": {
+        "maxLength": 500,
+        "minLength": 1,
+        "title": "Warning Message",
+        "type": "string"
+      }
+    },
+    "required": [
+      "intervention_type",
+      "recommendation_status",
+      "warning_message",
+      "verification_questions",
+      "recommended_action",
+      "evidence_references",
+      "requires_user_confirmation"
+    ],
+    "title": "InterventionRecommendation",
+    "type": "object"
+  },
+  "InterventionType": {
+    "enum": [
+      "contextual_warning",
+      "recipient_verification",
+      "purpose_verification",
+      "trusted_contact_assistance",
+      "cooling_off_recommendation",
+      "dead_mans_switch",
+      "trustpay_deal"
+    ],
+    "title": "InterventionType",
+    "type": "string"
+  },
+  "Invoice": {
+    "additionalProperties": false,
+    "properties": {
+      "amount_minor_units": {
+        "maximum": 100000000,
+        "minimum": 1,
+        "title": "Amount Minor Units",
+        "type": "integer"
+      },
+      "currency": {
+        "const": "INR",
+        "title": "Currency",
+        "type": "string"
+      },
+      "evidence_reference": {
+        "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+        "title": "Evidence Reference",
+        "type": "string"
+      },
+      "extracted_fields": {
+        "$ref": "#/$defs/InvoiceFields"
+      },
+      "merchant_reference": {
+        "anyOf": [
+          {
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Merchant Reference"
+      }
+    },
+    "required": [
+      "extracted_fields",
+      "amount_minor_units",
+      "currency",
+      "evidence_reference"
+    ],
+    "title": "Invoice",
+    "type": "object"
+  },
+  "InvoiceFields": {
+    "additionalProperties": false,
+    "properties": {
+      "description": {
+        "maxLength": 500,
+        "minLength": 1,
+        "title": "Description",
+        "type": "string"
+      },
+      "invoice_reference": {
+        "anyOf": [
+          {
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Invoice Reference"
+      }
+    },
+    "required": [
+      "description"
+    ],
+    "title": "InvoiceFields",
+    "type": "object"
+  },
+  "Language": {
+    "enum": [
+      "en",
+      "te",
+      "hi"
+    ],
+    "title": "Language",
+    "type": "string"
+  },
+  "ManualPayment": {
+    "additionalProperties": false,
+    "properties": {
+      "amount_minor_units": {
+        "maximum": 100000000,
+        "minimum": 1,
+        "title": "Amount Minor Units",
+        "type": "integer"
+      },
+      "currency": {
+        "const": "INR",
+        "title": "Currency",
+        "type": "string"
+      },
+      "intent": {
+        "enum": [
+          "receive",
+          "pay",
+          "unknown",
+          "send"
+        ],
+        "title": "Intent",
+        "type": "string"
+      },
+      "note": {
+        "maxLength": 500,
+        "minLength": 1,
+        "title": "Note",
+        "type": "string"
+      },
+      "upi_id": {
+        "maxLength": 100,
+        "minLength": 1,
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*@[a-zA-Z0-9][a-zA-Z0-9.-]*$",
+        "title": "Upi Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "upi_id",
+      "amount_minor_units",
+      "currency",
+      "note",
+      "intent"
+    ],
+    "title": "ManualPayment",
+    "type": "object"
+  },
+  "ModelOutput": {
+    "additionalProperties": false,
+    "properties": {
+      "confidence": {
+        "anyOf": [
+          {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Confidence"
+      },
+      "error_code": {
+        "anyOf": [
+          {
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Error Code"
+      },
+      "evidence_references": {
+        "items": {
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "type": "string"
+        },
+        "maxItems": 32,
+        "title": "Evidence References",
+        "type": "array"
+      },
+      "evidence_sufficiency": {
+        "$ref": "#/$defs/Sufficiency"
+      },
+      "execution_status": {
+        "$ref": "#/$defs/ExecutionStatus"
+      },
+      "execution_time_ms": {
+        "maximum": 2147483647,
+        "minimum": 0,
+        "title": "Execution Time Ms",
+        "type": "integer"
+      },
+      "model_id": {
+        "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+        "title": "Model Id",
+        "type": "string"
+      },
+      "model_name": {
+        "maxLength": 500,
+        "minLength": 1,
+        "title": "Model Name",
+        "type": "string"
+      },
+      "model_version": {
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}$",
+        "title": "Model Version",
+        "type": "string"
+      },
+      "reason_codes": {
+        "items": {
+          "$ref": "#/$defs/ReasonCode"
+        },
+        "maxItems": 15,
+        "title": "Reason Codes",
+        "type": "array"
+      },
+      "risk_level": {
+        "$ref": "#/$defs/RiskLevel"
+      },
+      "risk_score": {
+        "anyOf": [
+          {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Risk Score"
+      },
+      "warnings": {
+        "items": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "maxItems": 16,
+        "title": "Warnings",
+        "type": "array"
+      }
+    },
+    "required": [
+      "model_id",
+      "model_name",
+      "model_version",
+      "execution_status",
+      "risk_score",
+      "confidence",
+      "risk_level",
+      "evidence_sufficiency",
+      "reason_codes",
+      "evidence_references",
+      "execution_time_ms",
+      "error_code",
+      "warnings"
+    ],
+    "title": "ModelOutput",
+    "type": "object"
+  },
+  "PaymentReceipt": {
+    "additionalProperties": false,
+    "properties": {
+      "claimed_amount_minor_units": {
+        "maximum": 100000000,
+        "minimum": 1,
+        "title": "Claimed Amount Minor Units",
+        "type": "integer"
+      },
+      "claimed_payment_status": {
+        "enum": [
+          "pending",
+          "successful",
+          "failed",
+          "unknown"
+        ],
+        "title": "Claimed Payment Status",
+        "type": "string"
+      },
+      "currency": {
+        "const": "INR",
+        "title": "Currency",
+        "type": "string"
+      },
+      "evidence_reference": {
+        "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+        "title": "Evidence Reference",
+        "type": "string"
+      },
+      "masked_transaction_reference": {
+        "maxLength": 500,
+        "minLength": 1,
+        "pattern": "^\\*{2,12}[A-Za-z0-9]{0,3}$",
+        "title": "Masked Transaction Reference",
+        "type": "string"
+      },
+      "verification_provenance": {
+        "enum": [
+          "user_reported",
+          "unverified"
+        ],
+        "title": "Verification Provenance",
+        "type": "string"
+      }
+    },
+    "required": [
+      "masked_transaction_reference",
+      "claimed_amount_minor_units",
+      "currency",
+      "claimed_payment_status",
+      "evidence_reference",
+      "verification_provenance"
+    ],
+    "title": "PaymentReceipt",
+    "type": "object"
+  },
+  "QRCode": {
+    "additionalProperties": false,
+    "properties": {
+      "decoded_content": {
+        "maxLength": 500,
+        "minLength": 1,
+        "title": "Decoded Content",
+        "type": "string"
+      },
+      "evidence_reference": {
+        "anyOf": [
+          {
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Evidence Reference"
+      },
+      "format_metadata": {
+        "anyOf": [
+          {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Format Metadata"
+      }
+    },
+    "required": [
+      "decoded_content"
+    ],
+    "title": "QRCode",
+    "type": "object"
+  },
+  "ReasonCode": {
+    "enum": [
+      "PAYMENT_INTENT_CONTRADICTION",
+      "SUSPICIOUS_URGENCY",
+      "SECRECY_REQUEST",
+      "CREDENTIAL_REQUEST",
+      "UNKNOWN_RECIPIENT",
+      "UNUSUAL_AMOUNT",
+      "RECIPIENT_IDENTITY_MISMATCH",
+      "SUSPICIOUS_QR_CONTENT",
+      "SUSPICIOUS_URL",
+      "PAYMENT_CONFIRMATION_UNVERIFIED",
+      "REPEATED_PAYMENT_REQUEST",
+      "AMOUNT_ESCALATION",
+      "PAYMENT_PURPOSE_MISMATCH",
+      "INSUFFICIENT_EVIDENCE",
+      "MODEL_UNAVAILABLE"
+    ],
+    "title": "ReasonCode",
+    "type": "string"
+  },
+  "RiskAssessment": {
+    "additionalProperties": false,
+    "properties": {
+      "assessment_reference": {
+        "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+        "title": "Assessment Reference",
+        "type": "string"
+      },
+      "assessment_version": {
+        "maximum": 2147483647,
+        "minimum": 1,
+        "title": "Assessment Version",
+        "type": "integer"
+      },
+      "confidence": {
+        "anyOf": [
+          {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Confidence"
+      },
+      "created_at": {
+        "format": "date-time",
+        "title": "Created At",
+        "type": "string"
+      },
+      "evidence_sufficiency": {
+        "$ref": "#/$defs/Sufficiency"
+      },
+      "explanation": {
+        "maxLength": 500,
+        "minLength": 1,
+        "title": "Explanation",
+        "type": "string"
+      },
+      "final_risk_score": {
+        "anyOf": [
+          {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Final Risk Score"
+      },
+      "fusion_engine_version": {
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}$",
+        "title": "Fusion Engine Version",
+        "type": "string"
+      },
+      "missing_models": {
+        "items": {
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "type": "string"
+        },
+        "maxItems": 32,
+        "title": "Missing Models",
+        "type": "array"
+      },
+      "model_outputs": {
+        "items": {
+          "$ref": "#/$defs/ModelOutput"
+        },
+        "maxItems": 32,
+        "title": "Model Outputs",
+        "type": "array"
+      },
+      "reason_codes": {
+        "items": {
+          "$ref": "#/$defs/ReasonCode"
+        },
+        "maxItems": 15,
+        "title": "Reason Codes",
+        "type": "array"
+      },
+      "recommended_action": {
+        "$ref": "#/$defs/Action"
+      },
+      "risk_level": {
+        "$ref": "#/$defs/RiskLevel"
+      },
+      "status": {
+        "enum": [
+          "completed",
+          "partial",
+          "analysis_unavailable"
+        ],
+        "title": "Status",
+        "type": "string"
+      }
+    },
+    "required": [
+      "assessment_reference",
+      "assessment_version",
+      "status",
+      "final_risk_score",
+      "confidence",
+      "risk_level",
+      "evidence_sufficiency",
+      "model_outputs",
+      "missing_models",
+      "reason_codes",
+      "explanation",
+      "recommended_action",
+      "fusion_engine_version",
+      "created_at"
+    ],
+    "title": "RiskAssessment",
+    "type": "object"
+  },
+  "RiskLevel": {
+    "enum": [
+      "low",
+      "medium",
+      "high",
+      "critical",
+      "unknown"
+    ],
+    "title": "RiskLevel",
+    "type": "string"
+  },
+  "SMS": {
+    "additionalProperties": false,
+    "properties": {
+      "language": {
+        "$ref": "#/$defs/Language"
+      },
+      "masked_sender_reference": {
+        "anyOf": [
+          {
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "^\\*{2,12}[A-Za-z0-9]{0,3}$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Masked Sender Reference"
+      },
+      "sanitized_text": {
+        "maxLength": 500,
+        "minLength": 1,
+        "title": "Sanitized Text",
+        "type": "string"
+      },
+      "source_channel": {
+        "const": "sms",
+        "title": "Source Channel",
+        "type": "string"
+      }
+    },
+    "required": [
+      "sanitized_text",
+      "source_channel",
+      "language"
+    ],
+    "title": "SMS",
+    "type": "object"
+  },
+  "ScamMessage": {
+    "additionalProperties": false,
+    "properties": {
+      "language": {
+        "$ref": "#/$defs/Language"
+      },
+      "masked_sender_reference": {
+        "anyOf": [
+          {
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "^\\*{2,12}[A-Za-z0-9]{0,3}$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Masked Sender Reference"
+      },
+      "sanitized_text": {
+        "maxLength": 500,
+        "minLength": 1,
+        "title": "Sanitized Text",
+        "type": "string"
+      },
+      "source_channel": {
+        "$ref": "#/$defs/Channel"
+      }
+    },
+    "required": [
+      "sanitized_text",
+      "source_channel",
+      "language"
+    ],
+    "title": "ScamMessage",
+    "type": "object"
+  },
+  "Screenshot": {
+    "additionalProperties": false,
+    "properties": {
+      "evidence_reference": {
+        "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+        "title": "Evidence Reference",
+        "type": "string"
+      },
+      "extraction_metadata": {
+        "anyOf": [
+          {
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Extraction Metadata"
+      },
+      "sanitized_extracted_text": {
+        "maxLength": 500,
+        "minLength": 1,
+        "title": "Sanitized Extracted Text",
+        "type": "string"
+      }
+    },
+    "required": [
+      "sanitized_extracted_text",
+      "evidence_reference"
+    ],
+    "title": "Screenshot",
+    "type": "object"
+  },
+  "Sufficiency": {
+    "enum": [
+      "sufficient",
+      "limited",
+      "insufficient",
+      "unknown"
+    ],
+    "title": "Sufficiency",
+    "type": "string"
+  },
+  "URL": {
+    "additionalProperties": false,
+    "properties": {
+      "source_channel": {
+        "$ref": "#/$defs/Channel"
+      },
+      "url_text": {
+        "maxLength": 500,
+        "minLength": 1,
+        "pattern": "^https?://[A-Za-z0-9.-]+(?:[/?#].*)?$",
+        "title": "Url Text",
+        "type": "string"
+      }
+    },
+    "required": [
+      "url_text",
+      "source_channel"
+    ],
+    "title": "URL",
+    "type": "object"
+  },
+  "UpiId": {
+    "additionalProperties": false,
+    "properties": {
+      "declared_recipient_name": {
+        "anyOf": [
+          {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Declared Recipient Name"
+      },
+      "identifier": {
+        "maxLength": 100,
+        "minLength": 1,
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*@[a-zA-Z0-9][a-zA-Z0-9.-]*$",
+        "title": "Identifier",
+        "type": "string"
+      }
+    },
+    "required": [
+      "identifier"
+    ],
+    "title": "UpiId",
+    "type": "object"
+  },
+  "UpiLink": {
+    "additionalProperties": false,
+    "properties": {
+      "link_text": {
+        "maxLength": 500,
+        "minLength": 1,
+        "pattern": "^upi://pay\\?.+",
+        "title": "Link Text",
+        "type": "string"
+      },
+      "source_channel": {
+        "$ref": "#/$defs/Channel"
+      }
+    },
+    "required": [
+      "link_text",
+      "source_channel"
+    ],
+    "title": "UpiLink",
+    "type": "object"
+  },
+  "VoiceTranscript": {
+    "additionalProperties": false,
+    "properties": {
+      "consent_reference": {
+        "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+        "title": "Consent Reference",
+        "type": "string"
+      },
+      "language": {
+        "$ref": "#/$defs/Language"
+      },
+      "sanitized_transcript": {
+        "maxLength": 500,
+        "minLength": 1,
+        "title": "Sanitized Transcript",
+        "type": "string"
+      },
+      "transcription_confidence": {
+        "anyOf": [
+          {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Transcription Confidence"
+      }
+    },
+    "required": [
+      "sanitized_transcript",
+      "language",
+      "consent_reference"
+    ],
+    "title": "VoiceTranscript",
+    "type": "object"
+  },
+  "app__contracts__inputs__Context": {
+    "additionalProperties": false,
+    "properties": {
+      "source": {
+        "$ref": "#/$defs/Channel"
+      }
+    },
+    "required": [
+      "source"
+    ],
+    "title": "Context",
+    "type": "object"
+  },
+  "app__schemas__analysis__Context": {
+    "additionalProperties": false,
+    "properties": {
+      "source": {
+        "enum": [
+          "manual",
+          "sms",
+          "messaging_app",
+          "phone_call",
+          "email",
+          "qr",
+          "payment_app",
+          "other"
+        ],
+        "title": "Source",
+        "type": "string"
+      }
+    },
+    "required": [
+      "source"
+    ],
+    "title": "Context",
+    "type": "object"
+  }
+}

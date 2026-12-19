@@ -40,13 +40,17 @@ class AnalysisRequest(Fields):
     @field_validator("upi_id", "note", "client_request_id")
     @classmethod
     def sanitized(cls, value, info):
-        if not value.strip() or re.search(
-            r"(?i)(?:otp|pin|cvv)\s*[:=-]?\s*\d{3,8}|(?:account|card)[ _-]?(?:no|number)\b|\b(?:otp|pin|password|passcode|secret|token|bearer|cvv|authorization)\b|upi[ _-]?pin|api[ _-]?key|(?:\d[ -]?){12,}|\b\d{4,8}\b|[\x00-\x08\x0b-\x1f]", value
-        ):
-            # UUIDs are identifiers, not unlabelled numeric codes.
-            if info.field_name != "client_request_id" or not re.fullmatch(r"(?i)[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", value):
-                raise ValueError("Remove sensitive data")
-        return value
+        return sanitized_text(value, info.field_name)
+
+
+def sanitized_text(value: str, field: str) -> str:
+    if not value.strip() or re.search(
+        r"(?i)(?:otp|pin|cvv)\s*[:=-]?\s*\d{3,8}|(?:account|card)[ _-]?(?:no|number)\b|\b(?:otp|pin|password|passcode|secret|token|bearer|cvv|authorization)\b|upi[ _-]?pin|api[ _-]?key|(?:\d[ -]?){12,}|\b\d{4,8}\b|[\x00-\x08\x0b-\x1f]", value
+    ):
+        # UUIDs are identifiers, not unlabelled numeric codes.
+        if field != "client_request_id" or not re.fullmatch(r"(?i)[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", value):
+            raise ValueError("Remove sensitive data")
+    return value
 
 
 class Unavailable(BaseModel):

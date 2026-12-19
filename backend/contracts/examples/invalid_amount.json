@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "client_request_id": "synthetic-request-001",
+  "input_type": "manual_payment",
+  "input_source": "manual",
+  "language": "en",
+  "client_version": "0.2.0",
+  "captured_at": "2026-01-01T00:00:00Z",
+  "payload": {
+    "upi_id": "demo@example",
+    "amount_minor_units": 1.25,
+    "currency": "INR",
+    "note": "Refund verification",
+    "intent": "receive"
+  },
+  "context": {
+    "source": "manual"
+  }
+}

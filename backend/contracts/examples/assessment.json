@@ -1,0 +1,36 @@
+{
+  "assessment_reference": "fixture",
+  "assessment_version": 1,
+  "status": "completed",
+  "final_risk_score": 85,
+  "confidence": 0.91,
+  "risk_level": "high",
+  "evidence_sufficiency": "sufficient",
+  "model_outputs": [
+    {
+      "model_id": "fixture",
+      "model_name": "Synthetic fixture",
+      "model_version": "test-fixture",
+      "execution_status": "completed",
+      "risk_score": 85,
+      "confidence": 0.91,
+      "risk_level": "high",
+      "evidence_sufficiency": "sufficient",
+      "reason_codes": [
+        "PAYMENT_INTENT_CONTRADICTION"
+      ],
+      "evidence_references": [],
+      "execution_time_ms": 12,
+      "error_code": null,
+      "warnings": []
+    }
+  ],
+  "missing_models": [],
+  "reason_codes": [
+    "PAYMENT_INTENT_CONTRADICTION"
+  ],
+  "explanation": "Synthetic contract fixture only",
+  "recommended_action": "verify_recipient",
+  "fusion_engine_version": "test-fixture",
+  "created_at": "2026-01-01T00:00:00Z"
+}

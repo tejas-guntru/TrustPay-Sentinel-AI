@@ -1,0 +1,64 @@
+{
+  "$defs": {
+    "Channel": {
+      "enum": [
+        "manual",
+        "sms",
+        "messaging_app",
+        "phone_call",
+        "email",
+        "qr",
+        "payment_app",
+        "other"
+      ],
+      "title": "Channel",
+      "type": "string"
+    },
+    "Language": {
+      "enum": [
+        "en",
+        "te",
+        "hi"
+      ],
+      "title": "Language",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "language": {
+      "$ref": "#/$defs/Language"
+    },
+    "masked_sender_reference": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "minLength": 1,
+          "pattern": "^\\*{2,12}[A-Za-z0-9]{0,3}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Masked Sender Reference"
+    },
+    "sanitized_text": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Sanitized Text",
+      "type": "string"
+    },
+    "source_channel": {
+      "$ref": "#/$defs/Channel"
+    }
+  },
+  "required": [
+    "sanitized_text",
+    "source_channel",
+    "language"
+  ],
+  "title": "ScamMessage",
+  "type": "object"
+}

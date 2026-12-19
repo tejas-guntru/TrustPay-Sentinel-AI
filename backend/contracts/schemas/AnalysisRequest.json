@@ -1,0 +1,111 @@
+{
+  "$defs": {
+    "Context": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "enum": [
+            "manual",
+            "sms",
+            "messaging_app",
+            "phone_call",
+            "email",
+            "qr",
+            "payment_app",
+            "other"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "title": "Context",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "amount_minor_units": {
+      "maximum": 100000000,
+      "minimum": 1,
+      "title": "Amount Minor Units",
+      "type": "integer"
+    },
+    "client_request_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "title": "Client Request Id",
+      "type": "string"
+    },
+    "client_version": {
+      "pattern": "^[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}$",
+      "title": "Client Version",
+      "type": "string"
+    },
+    "context": {
+      "$ref": "#/$defs/Context"
+    },
+    "currency": {
+      "const": "INR",
+      "title": "Currency",
+      "type": "string"
+    },
+    "input_type": {
+      "const": "manual_payment",
+      "title": "Input Type",
+      "type": "string"
+    },
+    "intent": {
+      "enum": [
+        "receive",
+        "pay",
+        "unknown",
+        "send"
+      ],
+      "title": "Intent",
+      "type": "string"
+    },
+    "language": {
+      "enum": [
+        "en",
+        "te",
+        "hi"
+      ],
+      "title": "Language",
+      "type": "string"
+    },
+    "note": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Note",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "0.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "upi_id": {
+      "maxLength": 100,
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*@[a-zA-Z0-9][a-zA-Z0-9.-]*$",
+      "title": "Upi Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "client_request_id",
+    "input_type",
+    "upi_id",
+    "amount_minor_units",
+    "currency",
+    "note",
+    "intent",
+    "context",
+    "language",
+    "client_version"
+  ],
+  "title": "AnalysisRequest",
+  "type": "object"
+}
