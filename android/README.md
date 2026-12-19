@@ -103,7 +103,7 @@ HTTP 400 covers malformed or duplicate JSON, 413 the 8192-byte body limit,
 415 the media type and 422 invalid fields, unsupported input or version.
 Android uses local error text and never renders raw server failures.
 The client accepts at most 32768 response bytes, uses 5-second connection
-and 15-second read timeouts with a 20-second UI deadline, and does not
+and 18-second read timeouts with a 20-second UI deadline, and does not
 automatically retry POST requests. Invalid entries must be corrected. Timeout,
 unavailability and network errors allow explicit local analysis. Cancellation,
 navigation and repeated taps cannot commit an incomplete response to history.
@@ -291,3 +291,178 @@ persistence tests use isolated repository fixtures.
 | R5/NFR | Settings, warning voice, onboarding | Full translations and audio fallback, device and performance tests |
 
 **No real accounts, bank integrations, real payment transfers, fraud probability estimates or verified government integrations.** Use only fictional requests and do not put actual account/OTP/PIN data into this app.
+
+## Phase 1 Task 1.5 execution and recovery
+
+### Request lifecycle
+
+```text
+HTTP -> RequestContext -> validating -> processing -> analysis_unavailable (501)
+                           |             |
+                           +-> failed    +-> completed / partial / failed
+Active states -> cancelled or expired
+```
+
+Only validation and unavailability are implemented for valid public submissions.
+Completion and partial results are reserved for future processing. The following
+mapping describes compatibility, without enabling extra public endpoints.
+
+| Execution state | Allowed next states | Database status | Public status |
+|---|---|---|---|
+| created | validating, cancelled, expired | pending | pending |
+| validating | processing, failed, cancelled, expired | pending | pending |
+| processing | completed, partial, failed, cancelled, expired, analysis_unavailable | processing | processing |
+| completed | none | completed | completed |
+| partial | none | completed | partial |
+| failed | none | failed | failed |
+| cancelled | none | cancelled | cancelled |
+| expired | none | failed | failed |
+| analysis_unavailable | none | failed | analysis_unavailable |
+
+RequestContext generates a server UUID per request, sets X-Request-ID and
+propagates it through request state, a scoped ContextVar, application logs and
+analysis/error bodies. Client identifiers are separate and never confer ownership.
+ExecutionContext holds session and request IDs, validated type and version,
+UTC timestamps, attempt and parent, state and safe failure code. A reentrant
+lock protects transitions. ANALYSIS_EXECUTION_TIMEOUT_SECONDS defaults to 15
+and must be positive and at most 16. Live checkpoints measure monotonic time.
+An async cancellation scope bounds waits. Deadlines and cancellation prevent late
+publication. Disconnect detection is best effort. Repeated cancellation is a
+no-op. Blocking code must cooperate at checkpoints. There is no public cancel API.
+
+### Internal persistence
+
+Anonymous POST /api/analyze uses memory only. No anonymous history, durable
+replay guarantee, authentication, payment storage or backend scoring is provided.
+Only internal callers with a trusted owner and validated input may use
+SessionManager. TrustedOwner is an internal assertion by the caller. Never derive
+it from a client ID, header or body. Configure a dedicated random
+ANALYSIS_IDEMPOTENCY_KEY (at least 32 bytes, kept outside source control)
+before using internal creation. A keyed SHA-256 digest covers owner, wire
+version and canonical input. A unique owner/client ID/attempt index arbitrates
+concurrent inserts. Identical submissions return the existing attempt, conflicting
+reuse returns 409. Explicit retries of failed, expired, cancelled or unavailable
+work reference the parent and increment the attempt. Keep the key stable for replays.
+
+Alembic 0002_execution adds nullable lifecycle, request digest, client ID,
+version, attempt, parent, expiry, processing start and failure fields plus
+uniqueness and expiry indexes to analysis_sessions. All 16 tables remain.
+Legacy rows retain coarse statuses and cannot update managed sessions through
+the compatibility method. started_at retains creation semantics for storage.
+processing_at records actual processing. Downgrade removes execution metadata.
+
+Use a short transaction(engine) unit per operation. Repositories flush and
+the outer scope commits, rolls back on failure and closes the session. For
+HTTP writes use Depends(get_db, scope="function") so commit precedes response
+publication. SQLite reserves the writer and PostgreSQL uses a row lock.
+Owner and expected state constrain the update. Check the returned state because
+a late transition becomes expired. Persisted checks use UTC across restarts.
+overdue() finds up to 100 candidates per owner. No background worker runs.
+PostgreSQL locking still needs runtime verification.
+
+### Public errors
+
+TrustPayException groups validation, resource and ownership, session,
+dependency, analysis availability and internal errors. FastAPI handlers and
+the outer HTTP boundary normalize exceptions before response start. After
+headers are sent a stream cannot be replaced. Safe Allow and Retry-After
+headers survive. Logs use route templates, timing, method, status, state,
+component and safe codes. Keep access logs disabled to avoid query strings.
+Never log payloads, credentials, raw exceptions or client identifiers.
+
+Version 1.0 errors carry schema_version, request_id, error_code, message,
+field_errors and retryable. Recognized 0.1 errors retain detail and request_id.
+Unparseable requests default to the standard envelope. Valid requests still
+receive the version-specific 501 analysis response without predictions.
+The Task 1.4 wire names UNSUPPORTED_INPUT, UNSUPPORTED_VERSION and
+UNSUPPORTED_MEDIA represent unsupported input type, schema version and media
+type respectively. 401 and 429 are reserved. Dependency mappings do not
+imply any active external integrations.
+
+| Code | HTTP | Manual retry eligible |
+|---|---|---|
+| INVALID_INPUT | 422 | no |
+| INVALID_AMOUNT | 422 | no |
+| INVALID_UPI_ID | 422 | no |
+| UNSUPPORTED_INPUT | 422 | no |
+| UNSUPPORTED_VERSION | 422 | no |
+| INVALID_REQUEST_ID | 422 | no |
+| RESOURCE_NOT_FOUND | 404 | no |
+| ACCESS_DENIED | 403 | no |
+| INVALID_SESSION_TRANSITION | 409 | no |
+| DUPLICATE_REQUEST | 409 | no |
+| REQUEST_TOO_LARGE | 413 | no |
+| UNSUPPORTED_MEDIA | 415 | no |
+| VALIDATION_FAILED | 422 | no |
+| DATABASE_UNAVAILABLE | 503 | yes |
+| DATABASE_TRANSACTION_FAILED | 500 | no |
+| EXECUTION_TIMEOUT | 504 | yes |
+| EXECUTION_CANCELLED | 409 | no |
+| ANALYSIS_UNAVAILABLE | 501 | no |
+| EXTERNAL_SERVICE_UNAVAILABLE | 503 | yes |
+| INVALID_DEPENDENCY_RESPONSE | 502 | yes |
+| INTERNAL_ERROR | 500 | no |
+| INVALID_JSON | 400 | no |
+| INVALID_REQUEST | 400 | no |
+| AUTHENTICATION_REQUIRED | 401 | no |
+| METHOD_NOT_ALLOWED | 405 | no |
+| REQUEST_LIMIT_EXCEEDED | 429 | yes |
+
+### Android recovery
+
+ApiErrorMapper checks the code, status, retry flag and UUID correlation.
+The UI displays local text and a validated diagnostic reference. Correct invalid
+fields before submitting again. Network failures and timeouts preserve inputs
+and allow manual retry or explicitly selected local rules. A 501 offers local
+rules with accurate source labeling. Malformed responses cannot create a
+backend assessment. No automatic POST retries occur. Cancel restores controls,
+disconnects the client and invalidates stale callbacks without writing completed
+history. The server may already have finished. Connection, read and UI limits
+are 5, 18 and 20 seconds. Release HTTPS protections remain in effect.
+
+### Reproduce on Windows
+
+In PowerShell with Python 3.12, run the following from a fresh shell.
+Use a new disposable SQLite file for each run. Stop Uvicorn with Ctrl+C.
+
+```powershell
+Set-Location C:\Users\tallu\TrustPay-Sentinel-AI\backend
+if (!(Test-Path .\.venv\Scripts\python.exe)) { py -3.12 -m venv .venv }
+$py = '.\.venv\Scripts\python.exe'
+& $py -m pip install -r requirements.txt
+& $py -m pip check
+$env:DATABASE_URL = "sqlite:///$env:TEMP/trustpay-$([guid]::NewGuid()).db"
+& $py -m pytest -q
+& $py -m alembic upgrade head
+& $py -m alembic current
+& $py -m alembic check
+& $py -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+In another PowerShell window use JDK 21 and SDK 35. Adjust JAVA_HOME for
+your installation. Start a disposable API 35 AVD in Android Studio and use
+its serial from adb devices. Use synthetic input only. Check for PASS for each
+mode. Remove the tunnel before offline testing so emulator loopback is closed.
+
+```powershell
+Set-Location C:\Users\tallu\TrustPay-Sentinel-AI\android
+$env:JAVA_HOME = (Get-ChildItem "$env:TEMP\trustpay-jdk21" -Directory | Select-Object -First 1).FullName
+$env:ANDROID_HOME = "$HOME\AppData\Local\Android\Sdk"
+.\gradlew.bat testDebugUnitTest --max-workers=2
+.\gradlew.bat assembleDebug --max-workers=2
+.\gradlew.bat assembleDebugAndroidTest --max-workers=2
+$adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
+& $adb devices
+$serial = 'emulator-5580'
+& $adb -s $serial install -r app/build/outputs/apk/debug/app-debug.apk
+& $adb -s $serial install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+$runner = 'com.trustpay.sentinel.test/com.trustpay.sentinel.IntegrationChecks'
+& $adb -s $serial reverse tcp:8000 tcp:8000
+& $adb -s $serial shell am instrument -w -e mode live -e origin http://127.0.0.1:8000 $runner
+& $adb -s $serial reverse --remove tcp:8000
+foreach ($mode in 'offline','mock','timeout') {
+    & $adb -s $serial shell am instrument -w -e mode $mode -e origin http://127.0.0.1:8000 $runner
+}
+```
+
+Physical devices and production services require separate verification.

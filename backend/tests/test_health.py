@@ -32,7 +32,8 @@ def test_request_ids():
 def test_unknown():
     response = client.get("/missing")
     assert response.status_code == 404
-    assert response.json() == {"detail": "Not Found"}
+    assert response.json()["message"] == "Not Found"
+    assert response.json()["error_code"] == "RESOURCE_NOT_FOUND"
     assert "X-Request-ID" in response.headers
 
 
@@ -45,7 +46,8 @@ def test_error(capsys):
 
     response = local.get("/fail?note=private-marker")
     assert response.status_code == 500
-    assert response.json() == {"detail": "Internal server error"}
+    assert response.json()["message"] == "Internal server error"
+    assert response.json()["error_code"] == "INTERNAL_ERROR"
     logs = capsys.readouterr().err
     assert response.headers["X-Request-ID"] in logs
     assert "private-marker" not in logs

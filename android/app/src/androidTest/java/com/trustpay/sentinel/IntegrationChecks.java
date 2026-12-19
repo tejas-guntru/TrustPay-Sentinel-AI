@@ -72,6 +72,7 @@ public class IntegrationChecks extends Instrumentation {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             if(mode.equals("live")) live();
             else if(mode.equals("offline")) offline();
+            else if(mode.equals("timeout")) timeout();
             else malformedAndDuplicate();
             report.putString("result","PASS "+mode+observed);
             result=Activity.RESULT_OK;
@@ -112,6 +113,7 @@ public class IntegrationChecks extends Instrumentation {
         });
         await("Backend fraud detection is not yet available.");
         runOnMainSync(()->{
+            if(!((TextView)item("Backend fraud detection")).getText().toString().contains("Reference: "))throw new AssertionError();
             if(app.latest!=null || historySize.get()!=app.history.length() || !history[0].equals(app.history.toString()) || item("Use on-device").getVisibility()!=View.VISIBLE)
                 throw new AssertionError();
         });
@@ -150,6 +152,46 @@ public class IntegrationChecks extends Instrumentation {
             item("Analyze request").performClick();
         });
         await("On-device rule-based analysis ·");
+    }
+
+    private void timeout() throws Exception {
+        step="controlled deadline";
+        String id="10000000-0000-4000-8000-000000000001";
+        String body="{\"schema_version\":\"1.0\",\"request_id\":\""+id+"\",\"error_code\":\"EXECUTION_TIMEOUT\","
+                +"\"message\":\"Synthetic timeout\",\"field_errors\":[],\"retryable\":true}";
+        try(ServerSocket server=new ServerSocket(0,1,InetAddress.getByName("127.0.0.1"))) {
+            server.setSoTimeout(12000);
+            Thread mock=new Thread(()->{
+                try(Socket socket=server.accept()) {
+                    socket.setSoTimeout(5000);
+                    BufferedReader input=new BufferedReader(new InputStreamReader(socket.getInputStream(),StandardCharsets.UTF_8));
+                    String line;
+                    int length=0;
+                    while((line=input.readLine())!=null && !line.isEmpty())
+                        if(line.toLowerCase(java.util.Locale.ROOT).startsWith("content-length:"))
+                            length=Integer.parseInt(line.split(":")[1].trim());
+                    while(length-->0 && input.read()!=-1) {}
+                    String reply="HTTP/1.1 504 Gateway Timeout\r\nX-Request-ID: "+id
+                        +"\r\nContent-Length: "+body.length()+"\r\nConnection: close\r\n\r\n"+body;
+                    socket.getOutputStream().write(reply.getBytes(StandardCharsets.UTF_8));
+                } catch(IOException ignored) {}
+            });
+            mock.start();
+            runOnMainSync(()->{
+                app.latest=null;
+                app.backendMode=true;
+                app.prefs.edit().putString("api_origin","http://127.0.0.1:"+server.getLocalPort()).apply();
+                sample();
+                item("Analyze request").performClick();
+            });
+            await("Analysis timed out.");
+            runOnMainSync(()->{
+                if(!((TextView)item("Analysis timed out.")).getText().toString().contains(id)
+                    || !item("Retry analysis").isEnabled() || item("Use on-device").getVisibility()!=View.VISIBLE
+                    || app.latest!=null)throw new AssertionError();
+                item("15000");
+            });
+        }
     }
 
     private void malformedAndDuplicate() throws Exception {
