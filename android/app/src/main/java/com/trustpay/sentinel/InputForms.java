@@ -198,6 +198,7 @@ final class InputForms {
                 r.put("observed_at",new SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.ROOT).format(Calendar.getInstance().getTime()));
                 return r;
             },r->{
+                if(r.has("review")){a.modelReview(r);return;}
                 a.latest=r;
                 a.save(r);
                 a.show("Risk assessment");

@@ -27,6 +27,9 @@ def create_app(settings: Settings) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
         try:
+            if settings.environment == 'development':
+                from app.detection_models.training import models
+                models()
             yield
         finally:
             app.state.engine.dispose()

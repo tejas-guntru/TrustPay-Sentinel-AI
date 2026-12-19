@@ -202,7 +202,19 @@ public class IntegrationChecks extends Instrumentation {
         try {
             app=(MainActivity)startActivitySync(new Intent(getTargetContext(),MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            if(mode.equals("camera"))camera();
+            if(mode.equals("models")){
+                runOnMainSync(()->{
+                    app.backendMode=true;
+                    app.prefs.edit().putString("api_origin",origin).apply();
+                    sample();
+                    item("Analyze request").performClick();
+                });
+                await("Prototype signals");
+                runOnMainSync(()->{
+                    String review=((TextView)item("Synthetic training")).getText().toString();
+                    if(!review.contains("CONTRADICTION")||!review.contains("Familiarity"))throw new AssertionError();
+                });
+            }else if(mode.equals("camera"))camera();
             else if(mode.equals("media"))media();
             else if(mode.equals("speech")){for(String locale:new String[]{"en-IN","te-IN","hi-IN"})speechProbe(locale);}
             else if(mode.equals("live")){live();allInputs();}

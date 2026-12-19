@@ -27,7 +27,7 @@ model(9,"recipient_identifier","claimed_sender sender organization claimed_recip
 model(10,"source captured_at sequence_amounts","sequence_number repeat_count event_gap channel_changes recipient_changes action_changes purpose_changes",ALL,"authorized sequence")
 model(11,"recipient_identifier reputation","handle history evidence_time evidence_source reliability",ALL,"authorized reputation")
 model(12,"claimed_payment_status amount_minor_units","expected_amount_minor_units transaction_reference claimed_recipient_name expected_recipient dates times missing_reference conflicting_amount bank_confirmation",DOC,"merchant or bank confirmation")
-model(13,"issuer invoice_number amount_minor_units","expected_amount_minor_units invoice_purpose payment_purpose claimed_recipient_name recipient_identifier signature_marker signature_format issuer_key",DOC,"issuer keys and signed document")
+model(13,"issuer invoice_number amount_minor_units","expected_amount_minor_units invoice_purpose payment_purpose claimed_recipient_name recipient_identifier signature_marker signature_format issuer_key",(*DOC,"manual_payment"),"issuer keys and signed document")
 model(14,"normalized_text language","recognition_available transcription_confidence urgency_count secrecy_count credentials_count threat_count remote_access_count organization instructions amounts identifiers",("voice_transcript",))
 
 

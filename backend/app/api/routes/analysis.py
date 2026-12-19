@@ -1,4 +1,4 @@
-"""Validate and prepare model input without invoking detection or storing claims."""
+"""Development review is opt-in. No final assessment or persistence."""
 import json
 from decimal import Decimal, InvalidOperation
 from uuid import UUID
@@ -64,7 +64,7 @@ def inline(model):
 
 @router.post(
     "/api/analyze", status_code=501, response_model=AnalysisResponse | Unavailable,
-    description="Normalizes reviewed inputs and prepares features. No detection or persistence. Versions 0.1 and 1.0.",
+    description="Normalizes reviewed inputs and prepares features. Development only: X-TrustPay-Review 3 enables partial model outputs. No persistence. Versions 0.1 and 1.0.",
     openapi_extra={"requestBody":{"required":True,"content":{"application/json":{
         "schema":{"oneOf":[inline(AnalysisRequest),inline(InputEnvelope)]}
     }}}},
@@ -136,6 +136,18 @@ async def execute(request, ctx):
     except ValueError:
         raise ValidationException(field="payload") from None
     ctx.checkpoint()
+    if version=="1.0" and request.app.state.environment=="development" and request.headers.get("X-TrustPay-Review")=="3":
+        from anyio import to_thread
+        from starlette.responses import JSONResponse
+        from app.detection_models.runner import Review, run
+        outputs=await to_thread.run_sync(lambda:run(prepared,checkpoint=ctx.checkpoint),abandon_on_cancel=True)
+        if await request.is_disconnected():
+            ctx.cancel()
+        ctx.checkpoint()
+        response=Review(request_id=str(ctx.request_id),client_request_id=ctx.client_request_id,
+                        model_outputs=outputs,processing_time_ms=ctx.duration_ms)
+        ctx.transition(State.PARTIAL)
+        return JSONResponse(response.model_dump(mode="json"))
     ctx.transition(State.ANALYSIS_UNAVAILABLE)
     request.state.error_code = ctx.failure_code
     request.state.component = "analysis"
