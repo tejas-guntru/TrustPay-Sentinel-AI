@@ -127,6 +127,9 @@ def reputation(ctx):
 
 
 def risk_model(key,f,observations):
+    if key=="risk":
+        from .context_score import assess
+        return assess(f,observations)
     values=[observations.get(k) for k in ("scam","contradiction","amount","new","identity","reputation","behavior","qr","debit")]
     if not any(v is not None for v in values[:-1]) or (
         all(v is None for i,v in enumerate(values[:8]) if i!=3) and values[3]==1):

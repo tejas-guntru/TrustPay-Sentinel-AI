@@ -4,6 +4,8 @@ from app.database.base import Base, choice, timestamp, utcnow
 
 
 class User(Base):
+    password_hash = mapped_column(sa.String(255))
+    session_key = mapped_column(sa.String(64))
     __tablename__ = "users"
     external_auth_id = mapped_column(sa.String(255), nullable=True)
     display_name = mapped_column(sa.String(255), nullable=True)

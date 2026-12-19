@@ -189,6 +189,7 @@ final class InputForms {
             cancel.setVisibility(View.VISIBLE);
             error.setText("");
             ((InputMethodManager)a.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(submit.getWindowToken(),0);
+            if(remote && a.lab.active()){submit.setEnabled(true);a.lab.review(request);return;}
             a.calls.run(client,()->{
                 JSONObject r=remote ? client.submit(request) :
                     RiskEngine.analyze(ReviewedInput.mask(id),BigDecimal.valueOf(paise,2),message,direction,description);

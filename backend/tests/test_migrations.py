@@ -15,7 +15,7 @@ def test_round_trip(engine):
         if step == "base":
             assert not tables and revision is None
         else:
-            assert revision == "0002_execution"
+            assert revision == "0003_incidents"
             assert len(tables) == 16 and tables == set(Base.metadata.tables)
             migrate(engine, command.check)
 
@@ -28,9 +28,8 @@ def test_existing_session_survives_execution_migration(engine):
 
     migrate(engine, command.upgrade, "0001_foundation")
     with transaction(engine) as db:
-        user = User()
-        db.add(user)
-        db.flush()
+        user = User(id=uuid4())
+        db.execute(insert(User.__table__).values(id=user.id))
         db.execute(insert(AnalysisSession.__table__).values(
             user_id=user.id, request_id=uuid4(), session_type="legacy", status="pending"))
     for operation, revision in [(command.upgrade, "head"), (command.downgrade, "0001_foundation")]:
