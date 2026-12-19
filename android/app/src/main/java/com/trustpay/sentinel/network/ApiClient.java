@@ -3,7 +3,6 @@ package com.trustpay.sentinel.network;
 import com.google.gson.JsonObject;
 import com.trustpay.sentinel.models.AnalysisRequest;
 import com.trustpay.sentinel.models.AnalysisResponse;
-import com.trustpay.sentinel.models.ApiError;
 import com.trustpay.sentinel.models.Wire;
 import org.json.JSONObject;
 import org.json.JSONArray;
@@ -20,7 +19,7 @@ public final class ApiClient {
     private volatile HttpURLConnection active;
     private volatile boolean cancelled;
 
-    public ApiClient(String url, boolean debug) { this(url, debug, 15000); }
+    public ApiClient(String url, boolean debug) { this(url, debug, 18000); }
 
     ApiClient(String url, boolean debug, int timeout) {
         origin = ApiConfig.origin(url, debug);
@@ -58,6 +57,7 @@ public final class ApiClient {
 
     private JSONObject exchange(String path, byte[] body) throws ApiException {
         if (body != null && body.length > 8192) throw ApiException.http(413);
+        int code=0;
         try {
             HttpURLConnection c = (HttpURLConnection) new URL(origin + "/api/" + path).openConnection();
             active = c;
@@ -74,8 +74,8 @@ public final class ApiClient {
                 c.setRequestProperty("Content-Type", "application/json");
                 try (OutputStream out = c.getOutputStream()) { out.write(body); }
             }
-            int code = c.getResponseCode();
-            boolean fieldError = body!=null && (code==400 || code==413 || code==415 || code==422);
+            code = c.getResponseCode();
+            boolean fieldError = body!=null && code>=400 && code!=501;
             if (!fieldError && code != 200 && !(code == 501 && path.equals("analyze"))
                     && !(code == 503 && path.equals("ready"))) throw ApiException.http(code);
             InputStream stream = code >= 400 ? c.getErrorStream() : c.getInputStream();
@@ -84,30 +84,28 @@ public final class ApiClient {
                 byte[] block = new byte[2048];
                 int n;
                 while ((n = in.read(block)) != -1) {
-                    if (cancelled || buf.size() + n > 32768) throw ApiException.invalid();
+                    if (cancelled || buf.size() + n > 32768) throw ApiErrorMapper.malformed(code);
                     buf.write(block, 0, n);
                 }
                 String data = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(buf.toByteArray())).toString();
-                if (fieldError) {
+                String header=c.getHeaderField("X-Request-ID");
+                if (fieldError) throw ApiErrorMapper.parse(code,data,header);
+                if(body!=null && header!=null) {
                     try {
-                        ApiError error=Wire.parse(Wire.read(data),ApiError.class);
-                        if ("INVALID_AMOUNT".equals(error.error_code))
-                            throw new ApiException("Enter a valid payment amount.", false);
-                    } catch (RuntimeException malformed) {
-                        // A malformed validation response must never enable local fallback.
-                        throw ApiException.http(code);
-                    }
-                    throw ApiException.http(code);
+                        ApiErrorMapper.correlation(Wire.read(data).get("request_id").getAsString(),header);
+                    } catch (RuntimeException malformed) { throw ApiException.invalid(); }
                 }
                 return parse(path, code, data, body == null ? null :
                         Wire.read(new String(body,StandardCharsets.UTF_8)).get("client_request_id").getAsString());
             }
         } catch (SocketTimeoutException e) {
-            throw new ApiException("Connection timed out. Retry or use local rules.", true);
+            if(code>=400 && code<500) throw ApiException.http(code);
+            throw new ApiException("NETWORK_TIMEOUT","Connection timed out. Retry or use local rules.",true,true,null);
         } catch (java.nio.charset.CharacterCodingException e) {
-            throw ApiException.invalid();
+            throw ApiErrorMapper.malformed(code);
         } catch (IOException | SecurityException e) {
-            throw new ApiException("Backend unreachable. Check the connection or use local rules.", true);
+            if(code>=400 && code<500) throw ApiException.http(code);
+            throw new ApiException("NETWORK_ERROR","Backend unreachable. Check the connection or use local rules.",true,true,null);
         } finally {
             HttpURLConnection connection = active;
             active = null;
@@ -136,7 +134,8 @@ public final class ApiClient {
                 AnalysisResponse r=Wire.parse(parsed,AnalysisResponse.class);
                 require("backend".equals(r.analysis_source));
                 require(expectedId==null || expectedId.equals(r.client_request_id));
-                if (code==501 && "analysis_unavailable".equals(r.status)) throw ApiException.http(501);
+                if(expectedId!=null) ApiErrorMapper.correlation(r.request_id,null);
+                if (code==501 && "analysis_unavailable".equals(r.status)) throw expectedId==null ? ApiException.http(501) : ApiErrorMapper.unavailable(r.request_id);
                 require(code==200 && "completed".equals(r.status));
                 return r.completedResult();
             }
@@ -166,7 +165,7 @@ public final class ApiClient {
                             && o.get("confidence") == JSONObject.NULL && level.equals("unknown")
                             && reasons.length() == 0 && action.equals("insufficient_information"));
                     text(o,"message");
-                    throw ApiException.http(501);
+                    throw ApiErrorMapper.unavailable(o.getString("request_id"));
                 }
                 require(code == 200 && status.equals("completed") && level.matches("low|medium|high|critical"));
                 require(o.get("risk_score") instanceof Integer && o.getInt("risk_score") >= 0 && o.getInt("risk_score") <= 100);

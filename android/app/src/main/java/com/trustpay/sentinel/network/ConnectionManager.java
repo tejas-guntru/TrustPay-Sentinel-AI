@@ -36,7 +36,7 @@ public final class ConnectionManager {
         };
         deadline = () -> {
             cancel();
-            failure.accept(new ApiException("Request timed out. Retry when ready.", true));
+            failure.accept(new ApiException("CLIENT_TIMEOUT","Request timed out. Retry when ready.",true,true,null));
         };
         ui.postDelayed(deadline, 20000);
     }

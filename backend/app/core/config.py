@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     environment: Literal["development", "test", "production"] = "production"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     database_url: SecretStr = SecretStr("sqlite:///./trustpay.db")
+    analysis_execution_timeout_seconds: float = Field(default=15, gt=0, le=16)
+    analysis_idempotency_key: SecretStr | None = None
     database_echo: bool = False
     recipient_hmac_key: SecretStr | None = None
     cors_origins: list[str] = []

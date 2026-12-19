@@ -175,9 +175,9 @@ final class InputForms {
                 a.save(r);
                 a.show("Risk assessment");
             },failure->{
-                error.setText(remote?failure.getMessage():"Unable to complete local analysis.");
+                error.setText(remote?failure.display():"Unable to complete local analysis.");
                 if(remote && failure.fallback) local.setVisibility(View.VISIBLE);
-                submit.setText(failure.fallback?"Retry analysis":"Analyze request");
+                submit.setText(failure.retryable?"Retry analysis":"Analyze request");
             },()->{
                 submit.setEnabled(true);
                 submit.setText("Analyze request");

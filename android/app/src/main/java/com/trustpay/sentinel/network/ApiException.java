@@ -1,27 +1,31 @@
 package com.trustpay.sentinel.network;
 
+/** Safe UI error. Request IDs are accepted only after validation by the mapper. */
 public final class ApiException extends Exception {
-    public final boolean fallback;
+    public final boolean fallback, retryable;
+    public final String code, requestId;
 
     public ApiException(String message, boolean fallback) {
+        this("NETWORK_ERROR", message, fallback, fallback, null);
+    }
+
+    ApiException(String code, String message, boolean retryable, boolean fallback, String requestId) {
         super(message);
-        this.fallback = fallback;
+        this.code=code;
+        this.retryable=retryable;
+        this.fallback=fallback;
+        this.requestId=requestId;
+    }
+
+    public String display() {
+        return requestId==null ? getMessage() : getMessage()+" Reference: "+requestId;
     }
 
     public static ApiException http(int code) {
-        switch (code) {
-            case 400: case 413: case 415: return new ApiException("Invalid request. Check the fields and size.", false);
-            case 401: return new ApiException("Authentication required.", false);
-            case 403: return new ApiException("Access denied.", false);
-            case 422: return new ApiException("Validation failed. Correct the fields and remove sensitive details.", false);
-            case 429: return new ApiException("Request limit reached. Retry later.", true);
-            case 501: return new ApiException("Backend fraud detection is not yet available.", true);
-            case 503: return new ApiException("Service unavailable. Retry later.", true);
-            default: return new ApiException("Backend error. Retry later.", code >= 500);
-        }
+        return ApiErrorMapper.http(code);
     }
 
     public static ApiException invalid() {
-        return new ApiException("Invalid or incomplete backend response.", true);
+        return new ApiException("INVALID_RESPONSE","Invalid or incomplete backend response.",true,true,null);
     }
 }

@@ -1,14 +1,21 @@
 """Validation only. No user identity, model invocation or database session."""
 import json
 from decimal import Decimal, InvalidOperation
-from time import perf_counter_ns
+from uuid import UUID
+from anyio import fail_after, get_cancelled_exc_class
+from pydantic import ValidationError
+
+from app.services.execution_context import ExecutionContext
+from app.services.session_lifecycle import State, PUBLIC_STATUS, NEXT
+from app.core.exceptions import ValidationException, ExecutionTimeoutException
+from app.core.error_codes import ErrorCode as Code
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+
 
 from app.contracts.inputs import InputEnvelope
 from app.contracts.responses import AnalysisResponse
-from app.contracts.errors import ApiError, FieldError
+from app.contracts.errors import ApiError
 from app.schemas.analysis import AnalysisRequest, Unavailable
 from app.services.contract_adapter import adapt
 
@@ -60,56 +67,72 @@ def inline(model):
     openapi_extra={"requestBody":{"required":True,"content":{"application/json":{
         "schema":{"oneOf":[inline(AnalysisRequest),inline(InputEnvelope)]}
     }}}},
-    responses={code:{"model":ApiError} for code in (400,413,415,422)},
+    responses={code:{"model":ApiError} for code in (400,409,413,415,422,500,503,504)},
 )
 async def analyze(request: Request):
-    started = perf_counter_ns()
-    rid = request.state.request_id
-    legacy = False
+    ctx = ExecutionContext(UUID(request.state.request_id), request.app.state.analysis_timeout)
+    request.state.execution = ctx
+    ctx.transition(State.VALIDATING)
+    try:
+        with fail_after(ctx.timeout):
+            return await execute(request, ctx)
+    except get_cancelled_exc_class():
+        # Preserve task cancellation. Do not convert it to an HTTP success or error.
+        if ctx.state in NEXT:
+            try:
+                ctx.cancel()
+            except ExecutionTimeoutException:
+                pass
+        raise
 
-    def error(status, code, message, field="request", issue="INVALID"):
-        if legacy:
-            return JSONResponse({"detail":"Check input fields and remove sensitive information",
-                                 "request_id":rid},status_code=status)
-        result = ApiError(request_id=rid,error_code=code,message=message,retryable=False,
-                          field_errors=[FieldError(field=field,code=issue)])
-        return JSONResponse(result.model_dump(mode="json"),status_code=status)
 
+async def execute(request, ctx):
     if request.headers.get("content-type","").split(";")[0].strip().lower() != "application/json":
-        return error(415,"UNSUPPORTED_MEDIA","Expected JSON")
+        raise ValidationException(Code.UNSUPPORTED_MEDIA)
     body = bytearray()
     async for chunk in request.stream():
+        ctx.checkpoint()
         if len(body)+len(chunk)>LIMIT:
-            return error(413,"REQUEST_TOO_LARGE","Request too large")
+            raise ValidationException(Code.REQUEST_TOO_LARGE)
         body.extend(chunk)
     try:
         data = json.loads(body.decode("utf-8"), parse_float=Decimal, object_pairs_hook=unique_keys,
                           parse_constant=reject_constant)
         bounded(data)
     except (ValueError, RecursionError, InvalidOperation):
-        return error(400,"INVALID_JSON","Invalid JSON")
+        raise ValidationException(Code.INVALID_JSON) from None
     if not isinstance(data,dict):
-        return error(422,"INVALID_INPUT","Check input fields")
+        raise ValidationException()
     version = data.get("schema_version")
-    legacy = version == "0.1" or (version != "1.0" and "upi_id" in data and "payload" not in data)
+    request.state.legacy = version == "0.1" or (
+        version != "1.0" and "upi_id" in data and "payload" not in data)
     if version not in ("0.1","1.0"):
-        return error(422,"UNSUPPORTED_VERSION","Unsupported schema version","schema_version","UNSUPPORTED")
+        raise ValidationException(Code.UNSUPPORTED_VERSION, field="schema_version", issue="UNSUPPORTED")
     if version == "1.0" and isinstance(data.get("input_type"),str) and data["input_type"] != "manual_payment":
-        return error(422,"UNSUPPORTED_INPUT","Only manual payments are available","input_type","UNSUPPORTED")
+        raise ValidationException(Code.UNSUPPORTED_INPUT, field="input_type", issue="UNSUPPORTED")
     try:
         envelope = adapt(data)
-    except (ValueError, InvalidOperation):
-        payload = data.get("payload")
-        if isinstance(payload,dict):
-            amount = payload.get("amount_minor_units")
-            if type(amount) is not int or not 1 <= amount <= 100_000_000:
-                return error(422,"INVALID_AMOUNT","Enter a valid payment amount.",
-                             "payload.amount_minor_units","OUT_OF_RANGE")
-        return error(422,"INVALID_INPUT","Check input fields and remove sensitive information")
-    if legacy:
+    except (ValueError, InvalidOperation) as exc:
+        fields = {e["loc"][-1] for e in exc.errors(include_input=False) if e["loc"]} if isinstance(exc, ValidationError) else set()
+        if "client_request_id" in fields:
+            raise ValidationException(Code.INVALID_REQUEST_ID, field="client_request_id") from None
+        if "amount_minor_units" in fields:
+            raise ValidationException(Code.INVALID_AMOUNT, field="payload.amount_minor_units", issue="OUT_OF_RANGE") from None
+        if "upi_id" in fields:
+            raise ValidationException(Code.INVALID_UPI_ID, field="payload.upi_id") from None
+        raise ValidationException(field="payload") from None
+    ctx.bind(envelope, version)
+    ctx.transition(State.PROCESSING)
+    if await request.is_disconnected():
+        ctx.cancel()
+    ctx.transition(State.ANALYSIS_UNAVAILABLE)
+    request.state.error_code = ctx.failure_code
+    request.state.component = "analysis"
+    rid = str(ctx.request_id)
+    if version == "0.1":
         return Unavailable(request_id=rid)
     return AnalysisResponse(schema_version="1.0",request_id=rid,
-        client_request_id=envelope.client_request_id,status="analysis_unavailable",
+        client_request_id=ctx.client_request_id,status=PUBLIC_STATUS[ctx.state],
         analysis_source="backend",assessment=None,model_outputs=[],interventions=[],
         warnings=["MODEL_UNAVAILABLE"],message="Request validated. Backend fraud detection is not yet available.",
-        processing_time_ms=(perf_counter_ns()-started)//1_000_000)
+        processing_time_ms=ctx.duration_ms)

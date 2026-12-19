@@ -11,6 +11,12 @@ class JsonFormatter(logging.Formatter):
             "request_id": record.request_id,
             "status": record.status,
             "environment": record.environment,
+            "duration_ms": record.duration_ms,
+            "route": record.route,
+            "method": record.method,
+            "state": record.state,
+            "error_code": record.error_code,
+            "component": record.component,
         })
 
 

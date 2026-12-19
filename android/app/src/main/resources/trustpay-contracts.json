@@ -209,17 +209,7 @@
     "additionalProperties": false,
     "properties": {
       "error_code": {
-        "enum": [
-          "INVALID_AMOUNT",
-          "INVALID_INPUT",
-          "UNSUPPORTED_VERSION",
-          "UNSUPPORTED_INPUT",
-          "INVALID_JSON",
-          "REQUEST_TOO_LARGE",
-          "UNSUPPORTED_MEDIA"
-        ],
-        "title": "Error Code",
-        "type": "string"
+        "$ref": "#/$defs/ErrorCode"
       },
       "field_errors": {
         "items": {
@@ -273,6 +263,39 @@
       "other"
     ],
     "title": "Channel",
+    "type": "string"
+  },
+  "ErrorCode": {
+    "description": "Stable wire values. Short names retain the Task 1.4 spelling.",
+    "enum": [
+      "INVALID_INPUT",
+      "INVALID_AMOUNT",
+      "INVALID_UPI_ID",
+      "UNSUPPORTED_INPUT",
+      "UNSUPPORTED_VERSION",
+      "INVALID_REQUEST_ID",
+      "RESOURCE_NOT_FOUND",
+      "ACCESS_DENIED",
+      "INVALID_SESSION_TRANSITION",
+      "DUPLICATE_REQUEST",
+      "REQUEST_TOO_LARGE",
+      "UNSUPPORTED_MEDIA",
+      "VALIDATION_FAILED",
+      "DATABASE_UNAVAILABLE",
+      "DATABASE_TRANSACTION_FAILED",
+      "EXECUTION_TIMEOUT",
+      "EXECUTION_CANCELLED",
+      "ANALYSIS_UNAVAILABLE",
+      "EXTERNAL_SERVICE_UNAVAILABLE",
+      "INVALID_DEPENDENCY_RESPONSE",
+      "INTERNAL_ERROR",
+      "INVALID_JSON",
+      "INVALID_REQUEST",
+      "AUTHENTICATION_REQUIRED",
+      "METHOD_NOT_ALLOWED",
+      "REQUEST_LIMIT_EXCEEDED"
+    ],
+    "title": "ErrorCode",
     "type": "string"
   },
   "EvidenceReference": {
@@ -393,6 +416,8 @@
         "enum": [
           "payload.amount_minor_units",
           "payload",
+          "payload.upi_id",
+          "client_request_id",
           "input_type",
           "schema_version",
           "request"
