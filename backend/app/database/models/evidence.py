@@ -4,6 +4,7 @@ from app.database.base import Base, reference, choice, timestamp
 
 
 class Evidence(Base):
+    sealed = mapped_column(sa.LargeBinary)
     __tablename__ = "evidence_records"
     analysis_session_id = reference("analysis_sessions")
     evidence_type = choice(

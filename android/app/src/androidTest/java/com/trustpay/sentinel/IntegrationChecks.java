@@ -202,7 +202,40 @@ public class IntegrationChecks extends Instrumentation {
         try {
             app=(MainActivity)startActivitySync(new Intent(getTargetContext(),MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            if(mode.equals("models")){
+            if(mode.equals("lab")){
+                runOnMainSync(()->item("Protected demo workspace").performClick());
+                step="Disposable demo sign-in";
+                File pipe=new File(app.getCacheDir(),"lab-login");
+                if(!android.system.OsConstants.S_ISFIFO(android.system.Os.stat(pipe.getAbsolutePath()).st_mode))
+                    throw new AssertionError();
+                String password;
+                try(BufferedReader reader=new BufferedReader(new FileReader(pipe))){password=reader.readLine();}
+                runOnMainSync(()->{
+                    int input=0;
+                    for(int i=0;i<app.body.getChildCount();i++){
+                        View child=app.body.getChildAt(i);
+                        if(child instanceof EditText)((EditText)child).setText(input++==0?"alice":password);
+                    }
+                    item("Sign in securely").performClick();
+                });
+                for(String label:new String[]{"Start refund journey","Add ₹10","Add ₹2","Add ₹5",
+                        "Evidence vault","Verify and test altered copy"}){
+                    await(label);
+                    runOnMainSync(()->item(label).performClick());
+                }
+                await("Original matches true • altered copy matches false");
+                for(String label:new String[]{"Return to incident","Incident reports","Generate PDF","View PDF"}){
+                    await(label);
+                    runOnMainSync(()->item(label).performClick());
+                }
+                await("Report preview");
+                runOnMainSync(()->{
+                    boolean image=false;
+                    for(int i=0;i<app.body.getChildCount();i++)
+                        image|=app.body.getChildAt(i) instanceof ImageView;
+                    if(!image)throw new AssertionError();
+                });
+            }else if(mode.equals("models")){
                 runOnMainSync(()->{
                     app.backendMode=true;
                     app.prefs.edit().putString("api_origin",origin).apply();

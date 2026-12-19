@@ -139,7 +139,7 @@ def familiarity(f,ctx):
         prior_count=n,successes=successes if success_known else None,success_ratio=parts.get("success"),
         days_since_last=days,relationship_days=age,direction_consistency=consistency,
         unusual_time=unusual_time if n>=3 else None,recurrence=recurrence,recent=recent,
-        direct_edge=bool(edge),edge_weight=n,graph_strength=strength,degree=undirected.degree(recipient),
+        counterparties=undirected.degree(ctx.sender),direct_edge=bool(edge),edge_weight=n,graph_strength=strength,degree=undirected.degree(recipient),
         common_neighbors=len(list(nx.common_neighbors(undirected,ctx.sender,recipient))),
         components=nx.number_connected_components(undirected),explanation=explanation,
         device_changed=ctx.device_changed,location_changed=ctx.location_changed,**stats)

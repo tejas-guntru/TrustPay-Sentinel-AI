@@ -1,0 +1,371 @@
+{
+  "message": {
+    "train": 124,
+    "held_out": 2,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "labels": [
+      "LEGIT",
+      "SCAM"
+    ],
+    "matrix": [
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  },
+  "purpose": {
+    "train": 72,
+    "held_out": 6,
+    "accuracy": 0.833,
+    "precision": 0.75,
+    "recall": 0.833,
+    "f1": 0.778,
+    "labels": [
+      "FOOD_GROCERY",
+      "MEDICAL",
+      "P2P_SPLIT",
+      "RENT",
+      "SERVICE_PAYMENT",
+      "UTILITY_BILL"
+    ],
+    "matrix": [
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    ]
+  },
+  "intent": {
+    "train": 108,
+    "held_out": 9,
+    "accuracy": 0.889,
+    "precision": 0.833,
+    "recall": 0.889,
+    "f1": 0.852,
+    "labels": [
+      "ACCOUNT_VERIFICATION",
+      "BILL_PAYMENT",
+      "CLAIM_REWARD",
+      "CONFUSED_OR_COERCED",
+      "MERCHANT_PURCHASE",
+      "RECEIVE_PAYMENT",
+      "RECEIVE_REFUND",
+      "RECURRING_PAYMENT",
+      "SEND_MONEY"
+    ],
+    "matrix": [
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    ]
+  },
+  "multilingual": {
+    "train": 124,
+    "held_out": 2,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "labels": [
+      "LEGIT",
+      "SCAM"
+    ],
+    "matrix": [
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  },
+  "relationship": {
+    "train": 900,
+    "held_out": 200,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "labels": [
+      "FAMILIAR",
+      "PARTIALLY_FAMILIAR",
+      "UNFAMILIAR"
+    ],
+    "matrix": [
+      [
+        47,
+        0,
+        0
+      ],
+      [
+        0,
+        98,
+        0
+      ],
+      [
+        0,
+        0,
+        55
+      ]
+    ]
+  },
+  "identity": {
+    "train": 900,
+    "held_out": 200,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "labels": [
+      "MATCH",
+      "MISMATCH"
+    ],
+    "matrix": [
+      [
+        56,
+        0
+      ],
+      [
+        0,
+        144
+      ]
+    ]
+  },
+  "reputation": {
+    "train": 900,
+    "held_out": 200,
+    "accuracy": 0.825,
+    "precision": 0.787,
+    "recall": 0.863,
+    "f1": 0.799,
+    "labels": [
+      "HIGH_RISK",
+      "MOSTLY_TRUSTED",
+      "SUSPICIOUS",
+      "TRUSTED",
+      "UNKNOWN"
+    ],
+    "matrix": [
+      [
+        49,
+        2,
+        7,
+        1,
+        0
+      ],
+      [
+        0,
+        9,
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        3,
+        27,
+        0,
+        0
+      ],
+      [
+        5,
+        6,
+        5,
+        54,
+        0
+      ],
+      [
+        1,
+        0,
+        2,
+        0,
+        26
+      ]
+    ]
+  },
+  "risk": {
+    "train": 2400,
+    "held_out": 200,
+    "mae": 6.504
+  },
+  "fraud": {
+    "train": 2400,
+    "held_out": 200,
+    "accuracy": 0.945,
+    "precision": 0.909,
+    "recall": 0.865,
+    "f1": 0.884,
+    "labels": [
+      "FRAUD",
+      "LEGIT",
+      "REVIEW"
+    ],
+    "matrix": [
+      [
+        133,
+        0,
+        4
+      ],
+      [
+        0,
+        7,
+        3
+      ],
+      [
+        3,
+        1,
+        49
+      ]
+    ]
+  }
+}

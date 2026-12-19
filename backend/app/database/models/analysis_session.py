@@ -4,6 +4,7 @@ from app.database.base import Base, reference, choice, timestamp, UTCDateTime, u
 
 
 class AnalysisSession(Base):
+    analyst_id = mapped_column(sa.Uuid)
     __tablename__ = "analysis_sessions"
     user_id = reference("users")
     request_id = mapped_column(sa.Uuid, nullable=False)

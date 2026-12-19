@@ -19,7 +19,7 @@ CASES=json.loads((ROOT/"fixtures/workbook.json").read_text(encoding="utf8"))
 RISK=[
  dict(new=0,identity=0,scam=0),dict(new=1,behavior=.95),dict(contradiction=1,debit=1),
  dict(identity=0,behavior=0),dict(scam=.92),dict(amount=1),dict(identity=1),{},
- dict(behavior=1),dict(new=1)]
+ dict(behavior=1,burst=True),dict(new=1,unexplained_value=True)]
 FRAUD=[
  dict(contradiction=1,debit=1,scam=.7),dict(new=0,amount=0,debit=1),
  dict(identity=1,scam=.65),dict(new=1,behavior=1,scam=.4),
