@@ -1,0 +1,1092 @@
+[
+  {
+    "id": "TC-SUP-001",
+    "category": "Scam Message Detection",
+    "scenario": "Lottery/prize lure",
+    "input": "Congratulations! You won ₹25,000 cashback. Click link to claim now.",
+    "expected": "Scam"
+  },
+  {
+    "id": "TC-SUP-002",
+    "category": "Scam Message Detection",
+    "scenario": "Urgent KYC block",
+    "input": "Your bank account will be blocked in 2 hours. Update KYC via UPI immediately.",
+    "expected": "Scam"
+  },
+  {
+    "id": "TC-SUP-003",
+    "category": "Scam Message Detection",
+    "scenario": "Fake refund trap",
+    "input": "Approve ₹5,000 collect request to receive your failed order refund.",
+    "expected": "Scam"
+  },
+  {
+    "id": "TC-SUP-004",
+    "category": "Scam Message Detection",
+    "scenario": "Electricity bill threat",
+    "input": "Power disconnected tonight at 9 PM. Pay ₹1,200 to officer@ybl.",
+    "expected": "Scam"
+  },
+  {
+    "id": "TC-SUP-005",
+    "category": "Scam Message Detection",
+    "scenario": "OLX/buyer advance",
+    "input": "I am in army, sending QR code—scan and enter PIN to receive ₹15,000.",
+    "expected": "Scam"
+  },
+  {
+    "id": "TC-SUP-006",
+    "category": "Scam Message Detection",
+    "scenario": "Normal friend split",
+    "input": "Hey, sending ₹450 for yesterday's dinner split.",
+    "expected": "Legit"
+  },
+  {
+    "id": "TC-SUP-007",
+    "category": "Scam Message Detection",
+    "scenario": "Routine rent note",
+    "input": "Monthly flat rent for December transferred via UPI.",
+    "expected": "Legit"
+  },
+  {
+    "id": "TC-SUP-008",
+    "category": "Scam Message Detection",
+    "scenario": "Family transfer",
+    "input": "Happy birthday! Enjoy ₹2,000 gift.",
+    "expected": "Legit"
+  },
+  {
+    "id": "TC-SUP-009",
+    "category": "Scam Message Detection",
+    "scenario": "Mixed-language scam",
+    "input": "Urgent KYC pending, ventane PIN enter cheyandi.",
+    "expected": "Scam"
+  },
+  {
+    "id": "TC-SUP-010",
+    "category": "Scam Message Detection",
+    "scenario": "Edge case - neutral note",
+    "input": "Thanks / Payment",
+    "expected": "Legit"
+  },
+  {
+    "id": "TC-SUP-011",
+    "category": "Risk Scoring",
+    "scenario": "Known contact + small amount",
+    "input": "₹200 to saved friend, verified ID, no scam text",
+    "expected": "Low risk (0-25)"
+  },
+  {
+    "id": "TC-SUP-012",
+    "category": "Risk Scoring",
+    "scenario": "New contact + large amount",
+    "input": "₹45,000 to first-time UPI ID at 2:30 AM",
+    "expected": "High risk (75-95)"
+  },
+  {
+    "id": "TC-SUP-013",
+    "category": "Risk Scoring",
+    "scenario": "Collect request + refund note",
+    "input": "Collect ₹5,000 with note 'Refund'",
+    "expected": "Critical risk (85-100)"
+  },
+  {
+    "id": "TC-SUP-014",
+    "category": "Risk Scoring",
+    "scenario": "Verified merchant + normal hour",
+    "input": "₹850 to swiggy@icici at 8 PM",
+    "expected": "Low risk (5-15)"
+  },
+  {
+    "id": "TC-SUP-015",
+    "category": "Risk Scoring",
+    "scenario": "High scam-msg prob + moderate amt",
+    "input": "₹3,000 with 0.92 scam message score",
+    "expected": "High risk (70-90)"
+  },
+  {
+    "id": "TC-SUP-016",
+    "category": "Risk Scoring",
+    "scenario": "Repeat recipient + sudden spike",
+    "input": "Usually ₹500, suddenly ₹50,000",
+    "expected": "Medium-High risk (60-80)"
+  },
+  {
+    "id": "TC-SUP-017",
+    "category": "Risk Scoring",
+    "scenario": "Mismatched merchant name",
+    "input": "Display 'Amazon' but handle rahul123@ybl",
+    "expected": "High risk (75-90)"
+  },
+  {
+    "id": "TC-SUP-018",
+    "category": "Risk Scoring",
+    "scenario": "All signals missing (cold start)",
+    "input": "First-time user, neutral note, ₹1,000",
+    "expected": "Medium/Neutral (35-50)"
+  },
+  {
+    "id": "TC-SUP-019",
+    "category": "Risk Scoring",
+    "scenario": "Multiple rapid attempts",
+    "input": "5 failed/cancelled requests in 2 minutes",
+    "expected": "High risk (80-95)"
+  },
+  {
+    "id": "TC-SUP-020",
+    "category": "Risk Scoring",
+    "scenario": "Boundary test",
+    "input": "₹10,001 to new handle with no note",
+    "expected": "Medium risk (45-65)"
+  },
+  {
+    "id": "TC-SUP-021",
+    "category": "Proof-of-Purpose / Payment-Intent Classification",
+    "scenario": "Rent",
+    "input": "Dec 2026 house rent Turkapally",
+    "expected": "RENT"
+  },
+  {
+    "id": "TC-SUP-022",
+    "category": "Proof-of-Purpose / Payment-Intent Classification",
+    "scenario": "Food/Grocery",
+    "input": "Zomato biryani order",
+    "expected": "FOOD_GROCERY"
+  },
+  {
+    "id": "TC-SUP-023",
+    "category": "Proof-of-Purpose / Payment-Intent Classification",
+    "scenario": "Utility bill",
+    "input": "Electricity bill November",
+    "expected": "UTILITY_BILL"
+  },
+  {
+    "id": "TC-SUP-024",
+    "category": "Proof-of-Purpose / Payment-Intent Classification",
+    "scenario": "Peer-to-peer split",
+    "input": "Movie tickets share",
+    "expected": "P2P_SPLIT"
+  },
+  {
+    "id": "TC-SUP-025",
+    "category": "Proof-of-Purpose / Payment-Intent Classification",
+    "scenario": "Refund claim (suspicious)",
+    "input": "Receive cashback refund on outgoing request",
+    "expected": "REFUND_MISMATCH"
+  },
+  {
+    "id": "TC-SUP-026",
+    "category": "Proof-of-Purpose / Payment-Intent Classification",
+    "scenario": "Freelance/service",
+    "input": "Logo design advance",
+    "expected": "SERVICE_PAYMENT"
+  },
+  {
+    "id": "TC-SUP-027",
+    "category": "Proof-of-Purpose / Payment-Intent Classification",
+    "scenario": "Medical/Pharmacy",
+    "input": "Apollo pharmacy medicines",
+    "expected": "MEDICAL"
+  },
+  {
+    "id": "TC-SUP-028",
+    "category": "Proof-of-Purpose / Payment-Intent Classification",
+    "scenario": "Empty/blank note",
+    "input": "<EMPTY>",
+    "expected": "UNSPECIFIED"
+  },
+  {
+    "id": "TC-SUP-029",
+    "category": "Proof-of-Purpose / Payment-Intent Classification",
+    "scenario": "Gibberish text",
+    "input": "asdfgh 12345",
+    "expected": "LOW_CLARITY"
+  },
+  {
+    "id": "TC-SUP-030",
+    "category": "Proof-of-Purpose / Payment-Intent Classification",
+    "scenario": "Amount vs. purpose mismatch",
+    "input": "'Tea/chai' with amount ₹25,000",
+    "expected": "PURPOSE_AMOUNT_MISMATCH"
+  },
+  {
+    "id": "TC-SUP-031",
+    "category": "Recipient Reputation Classification",
+    "scenario": "Verified major merchant",
+    "input": "amazon@apl, 0 reports, 10k+ successful txns",
+    "expected": "TRUSTED"
+  },
+  {
+    "id": "TC-SUP-032",
+    "category": "Recipient Reputation Classification",
+    "scenario": "Frequently reported ID",
+    "input": "luckywin99@ybl, 12 fraud reports in 7 days",
+    "expected": "BLACKLISTED"
+  },
+  {
+    "id": "TC-SUP-033",
+    "category": "Recipient Reputation Classification",
+    "scenario": "Brand new handle (0 history)",
+    "input": "Created 1 hour ago, 0 reports, 0 txns",
+    "expected": "UNKNOWN"
+  },
+  {
+    "id": "TC-SUP-034",
+    "category": "Recipient Reputation Classification",
+    "scenario": "High complaint-to-txn ratio",
+    "input": "3 reports out of 5 total txns",
+    "expected": "SUSPICIOUS"
+  },
+  {
+    "id": "TC-SUP-035",
+    "category": "Recipient Reputation Classification",
+    "scenario": "Low complaint-to-txn ratio",
+    "input": "1 disputed report out of 5,000 txns",
+    "expected": "MOSTLY_TRUSTED"
+  },
+  {
+    "id": "TC-SUP-036",
+    "category": "Recipient Reputation Classification",
+    "scenario": "Resolved false alarm",
+    "input": "Previously flagged once, cleared by admin review",
+    "expected": "TRUSTED"
+  },
+  {
+    "id": "TC-SUP-037",
+    "category": "Recipient Reputation Classification",
+    "scenario": "Velocity spike handle",
+    "input": "200 unique senders in 10 minutes + 5 reports",
+    "expected": "HIGH_RISK"
+  },
+  {
+    "id": "TC-SUP-038",
+    "category": "Recipient Reputation Classification",
+    "scenario": "Personal contact clean history",
+    "input": "15 prior successful txns with user",
+    "expected": "TRUSTED"
+  },
+  {
+    "id": "TC-SUP-039",
+    "category": "Recipient Reputation Classification",
+    "scenario": "Handle mimicking official bank",
+    "input": "sbi.kyc.help@okaxis, 4 reports",
+    "expected": "HIGH_RISK"
+  },
+  {
+    "id": "TC-SUP-040",
+    "category": "Recipient Reputation Classification",
+    "scenario": "Dormant handle reactivated",
+    "input": "Inactive for 1 year, sudden 20 requests today",
+    "expected": "SUSPICIOUS"
+  },
+  {
+    "id": "TC-SUP-041",
+    "category": "User Intent Classification",
+    "scenario": "Friend dinner payment",
+    "input": "I am paying my friend for dinner",
+    "expected": "SEND_MONEY"
+  },
+  {
+    "id": "TC-SUP-042",
+    "category": "User Intent Classification",
+    "scenario": "Expecting refund",
+    "input": "They said I will get a refund",
+    "expected": "RECEIVE_REFUND"
+  },
+  {
+    "id": "TC-SUP-043",
+    "category": "User Intent Classification",
+    "scenario": "Utility payment",
+    "input": "Paying electricity bill online",
+    "expected": "BILL_PAYMENT"
+  },
+  {
+    "id": "TC-SUP-044",
+    "category": "User Intent Classification",
+    "scenario": "In-store QR purchase",
+    "input": "Scanning QR at grocery shop",
+    "expected": "MERCHANT_PURCHASE"
+  },
+  {
+    "id": "TC-SUP-045",
+    "category": "User Intent Classification",
+    "scenario": "OLX sale receipt",
+    "input": "Receiving money from OLX buyer",
+    "expected": "RECEIVE_PAYMENT"
+  },
+  {
+    "id": "TC-SUP-046",
+    "category": "User Intent Classification",
+    "scenario": "KYC update claim",
+    "input": "Updating my bank KYC",
+    "expected": "ACCOUNT_VERIFICATION"
+  },
+  {
+    "id": "TC-SUP-047",
+    "category": "User Intent Classification",
+    "scenario": "Prize claim",
+    "input": "Claiming scratch card prize",
+    "expected": "CLAIM_REWARD"
+  },
+  {
+    "id": "TC-SUP-048",
+    "category": "User Intent Classification",
+    "scenario": "Item advance",
+    "input": "Sending advance for laptop",
+    "expected": "SEND_MONEY"
+  },
+  {
+    "id": "TC-SUP-049",
+    "category": "User Intent Classification",
+    "scenario": "Coerced/confused user",
+    "input": "Not sure, they told me to enter PIN",
+    "expected": "CONFUSED_OR_COERCED"
+  },
+  {
+    "id": "TC-SUP-050",
+    "category": "User Intent Classification",
+    "scenario": "Recurring bill",
+    "input": "Monthly SIP/rent payment",
+    "expected": "RECURRING_PAYMENT"
+  },
+  {
+    "id": "TC-SUP-051",
+    "category": "Fraud Classification",
+    "scenario": "Textbook collect scam",
+    "input": "Intent=receive refund, direction=debit, note='Claim prize'",
+    "expected": "FRAUD"
+  },
+  {
+    "id": "TC-SUP-052",
+    "category": "Fraud Classification",
+    "scenario": "Normal peer transfer",
+    "input": "Known recipient, normal amount, send intent=debit",
+    "expected": "LEGIT"
+  },
+  {
+    "id": "TC-SUP-053",
+    "category": "Fraud Classification",
+    "scenario": "QR impersonation scam",
+    "input": "Display='PhonePe Reward', personal handle, ₹4,999",
+    "expected": "FRAUD"
+  },
+  {
+    "id": "TC-SUP-054",
+    "category": "Fraud Classification",
+    "scenario": "Large midnight transfer",
+    "input": "₹80,000 at 3 AM, new ID, urgent note",
+    "expected": "FRAUD"
+  },
+  {
+    "id": "TC-SUP-055",
+    "category": "Fraud Classification",
+    "scenario": "Valid high-value purchase",
+    "input": "₹45,000 to croma@icici, daytime, intent=purchase",
+    "expected": "LEGIT"
+  },
+  {
+    "id": "TC-SUP-056",
+    "category": "Fraud Classification",
+    "scenario": "Advance fee scam",
+    "input": "Pay ₹1,500 processing fee to unlock ₹1,00,000 loan",
+    "expected": "FRAUD"
+  },
+  {
+    "id": "TC-SUP-057",
+    "category": "Fraud Classification",
+    "scenario": "Known merchant subscription",
+    "input": "₹499 monthly recurring debit",
+    "expected": "LEGIT"
+  },
+  {
+    "id": "TC-SUP-058",
+    "category": "Fraud Classification",
+    "scenario": "Fake customer care",
+    "input": "Handle scraped from web + remote app mention",
+    "expected": "FRAUD"
+  },
+  {
+    "id": "TC-SUP-059",
+    "category": "Fraud Classification",
+    "scenario": "Borderline/ambiguous case",
+    "input": "₹5,000 to new ID, no note, normal daytime",
+    "expected": "REVIEW"
+  },
+  {
+    "id": "TC-SUP-060",
+    "category": "Fraud Classification",
+    "scenario": "Repeat mule account",
+    "input": "Recipient has 6 prior fraud labels in dataset",
+    "expected": "FRAUD"
+  },
+  {
+    "id": "TC-SUP-061",
+    "category": "Merchant Identity Matching",
+    "scenario": "Exact match",
+    "input": "'Swiggy' vs. swiggy@icici",
+    "expected": "MATCH"
+  },
+  {
+    "id": "TC-SUP-062",
+    "category": "Merchant Identity Matching",
+    "scenario": "Minor abbreviation",
+    "input": "'Reliance Fresh' vs. relfresh@ybl",
+    "expected": "MATCH"
+  },
+  {
+    "id": "TC-SUP-063",
+    "category": "Merchant Identity Matching",
+    "scenario": "Typosquatting",
+    "input": "'Amazon' vs. amaz0n-pay@okaxis",
+    "expected": "MISMATCH"
+  },
+  {
+    "id": "TC-SUP-064",
+    "category": "Merchant Identity Matching",
+    "scenario": "Bank impersonation",
+    "input": "'HDFC Support' vs. hdfc.helpdesk99@ybl",
+    "expected": "MISMATCH"
+  },
+  {
+    "id": "TC-SUP-065",
+    "category": "Merchant Identity Matching",
+    "scenario": "Personal name as brand",
+    "input": "'Flipkart Refunds' vs. ramesh.kumar@okhdfc",
+    "expected": "MISMATCH"
+  },
+  {
+    "id": "TC-SUP-066",
+    "category": "Merchant Identity Matching",
+    "scenario": "Sub-brand/legal name match",
+    "input": "'Zomato' vs. eternal.pay@icici (verified registry)",
+    "expected": "MATCH"
+  },
+  {
+    "id": "TC-SUP-067",
+    "category": "Merchant Identity Matching",
+    "scenario": "Case/space difference",
+    "input": "'DMart' vs. dmart.store@ybl",
+    "expected": "MATCH"
+  },
+  {
+    "id": "TC-SUP-068",
+    "category": "Merchant Identity Matching",
+    "scenario": "Extra scam keywords",
+    "input": "'Paytm Cashback' vs. paytm.claim.reward@okicici",
+    "expected": "MISMATCH"
+  },
+  {
+    "id": "TC-SUP-069",
+    "category": "Merchant Identity Matching",
+    "scenario": "Unicode/homoglyph trick",
+    "input": "'Аmazon' (Cyrillic A) vs. amazon@apl",
+    "expected": "MISMATCH"
+  },
+  {
+    "id": "TC-SUP-070",
+    "category": "Merchant Identity Matching",
+    "scenario": "Completely unrelated",
+    "input": "'Apollo Pharmacy' vs. fastloan88@ybl",
+    "expected": "MISMATCH"
+  },
+  {
+    "id": "TC-SUP-071",
+    "category": "Familiarity / Known-Pattern Recognition",
+    "scenario": "Weekly friend transfer",
+    "input": "Paid same friend ₹300-₹600 every Friday for 6 weeks",
+    "expected": "FAMILIAR"
+  },
+  {
+    "id": "TC-SUP-072",
+    "category": "Familiarity / Known-Pattern Recognition",
+    "scenario": "New unknown UPI ID",
+    "input": "First-ever transaction to unknown UPI ID",
+    "expected": "UNFAMILIAR"
+  },
+  {
+    "id": "TC-SUP-073",
+    "category": "Familiarity / Known-Pattern Recognition",
+    "scenario": "Monthly rent schedule",
+    "input": "Paid rent ₹12,000 on 1st of every month for 5 months",
+    "expected": "FAMILIAR"
+  },
+  {
+    "id": "TC-SUP-074",
+    "category": "Familiarity / Known-Pattern Recognition",
+    "scenario": "Routine food order",
+    "input": "Same merchant (swiggy@icici), 8 PM, similar amount",
+    "expected": "FAMILIAR"
+  },
+  {
+    "id": "TC-SUP-075",
+    "category": "Familiarity / Known-Pattern Recognition",
+    "scenario": "Known ID amount spike",
+    "input": "Known recipient, amount 20x higher than usual",
+    "expected": "UNFAMILIAR_PATTERN"
+  },
+  {
+    "id": "TC-SUP-076",
+    "category": "Familiarity / Known-Pattern Recognition",
+    "scenario": "Known ID direction switch",
+    "input": "Known recipient, switched from Send to unexpected Collect",
+    "expected": "UNFAMILIAR_PATTERN"
+  },
+  {
+    "id": "TC-SUP-077",
+    "category": "Familiarity / Known-Pattern Recognition",
+    "scenario": "Dormant merchant return",
+    "input": "Merchant last paid 8 months ago, normal amount",
+    "expected": "PARTIALLY_FAMILIAR"
+  },
+  {
+    "id": "TC-SUP-078",
+    "category": "Familiarity / Known-Pattern Recognition",
+    "scenario": "New device + 1 AM + new ID",
+    "input": "New device/IP + first-time recipient at 1 AM",
+    "expected": "UNFAMILIAR"
+  },
+  {
+    "id": "TC-SUP-079",
+    "category": "Familiarity / Known-Pattern Recognition",
+    "scenario": "Split bill repeat",
+    "input": "Second payment to same vendor within 10 minutes",
+    "expected": "FAMILIAR"
+  },
+  {
+    "id": "TC-SUP-080",
+    "category": "Familiarity / Known-Pattern Recognition",
+    "scenario": "Known scam template match",
+    "input": "Exact match to known scam pattern template",
+    "expected": "KNOWN_SCAM_PATTERN"
+  },
+  {
+    "id": "TC-UNS-081",
+    "category": "Intelligent Pattern Fraud Discovery / Traversal",
+    "scenario": "Isolated normal pair",
+    "input": "User A sends ₹500 to User B (no unusual fan-out)",
+    "expected": "Normal cluster"
+  },
+  {
+    "id": "TC-UNS-082",
+    "category": "Intelligent Pattern Fraud Discovery / Traversal",
+    "scenario": "Star collector (fraud hub)",
+    "input": "1 handle receiving from 30 unrelated victims in 1 hour",
+    "expected": "Anomaly / Fraud hub"
+  },
+  {
+    "id": "TC-UNS-083",
+    "category": "Intelligent Pattern Fraud Discovery / Traversal",
+    "scenario": "Money mule chain",
+    "input": "A -> B -> C -> D rapid forwarding within 3 minutes",
+    "expected": "Suspicious chain"
+  },
+  {
+    "id": "TC-UNS-084",
+    "category": "Intelligent Pattern Fraud Discovery / Traversal",
+    "scenario": "Circular wash loop",
+    "input": "A -> B -> C -> A with nearly identical amounts",
+    "expected": "Suspicious cycle"
+  },
+  {
+    "id": "TC-UNS-085",
+    "category": "Intelligent Pattern Fraud Discovery / Traversal",
+    "scenario": "Tight friend clique",
+    "input": "6 users splitting dinner bills back and forth",
+    "expected": "Normal community"
+  },
+  {
+    "id": "TC-UNS-086",
+    "category": "Intelligent Pattern Fraud Discovery / Traversal",
+    "scenario": "Single-use burner handle",
+    "input": "New node appears, takes 1 large hit, disappears",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-087",
+    "category": "Intelligent Pattern Fraud Discovery / Traversal",
+    "scenario": "Dual-hub bridge",
+    "input": "One account connecting two separate scam rings",
+    "expected": "High-centrality anomaly"
+  },
+  {
+    "id": "TC-UNS-088",
+    "category": "Intelligent Pattern Fraud Discovery / Traversal",
+    "scenario": "Regular merchant hub",
+    "input": "zomato@icici receiving from 500 users (normal profile)",
+    "expected": "Normal hub"
+  },
+  {
+    "id": "TC-UNS-089",
+    "category": "Intelligent Pattern Fraud Discovery / Traversal",
+    "scenario": "Sudden burst edge",
+    "input": "Two unconnected clusters linked by 10 rapid transfers",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-090",
+    "category": "Intelligent Pattern Fraud Discovery / Traversal",
+    "scenario": "Shared device/IP cluster",
+    "input": "5 different UPI IDs originating from same device hash",
+    "expected": "Suspicious ring"
+  },
+  {
+    "id": "TC-UNS-091",
+    "category": "Unfamiliar Behaviour Detection",
+    "scenario": "Normal baseline",
+    "input": "₹400 daytime grocery payment",
+    "expected": "Normal (inlier)"
+  },
+  {
+    "id": "TC-UNS-092",
+    "category": "Unfamiliar Behaviour Detection",
+    "scenario": "Time anomaly",
+    "input": "₹15,000 transfer at 3:15 AM (normal: 8 AM-10 PM)",
+    "expected": "Anomaly (outlier)"
+  },
+  {
+    "id": "TC-UNS-093",
+    "category": "Unfamiliar Behaviour Detection",
+    "scenario": "Amount anomaly",
+    "input": "User avg ₹500, sudden ₹60,000 transfer",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-094",
+    "category": "Unfamiliar Behaviour Detection",
+    "scenario": "Frequency burst",
+    "input": "12 transactions in 5 minutes (avg: 2/day)",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-095",
+    "category": "Unfamiliar Behaviour Detection",
+    "scenario": "Location/IP jump",
+    "input": "New city/IP minutes after home payment",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-096",
+    "category": "Unfamiliar Behaviour Detection",
+    "scenario": "Device change + high amt",
+    "input": "First login on new device followed by ₹25,000 transfer",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-097",
+    "category": "Unfamiliar Behaviour Detection",
+    "scenario": "Unusual category",
+    "input": "Usually food/rent, suddenly crypto/gaming ₹30,000",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-098",
+    "category": "Unfamiliar Behaviour Detection",
+    "scenario": "Repeated cancellations",
+    "input": "6 aborted PIN attempts before a large request",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-099",
+    "category": "Unfamiliar Behaviour Detection",
+    "scenario": "Weekend moderate spike",
+    "input": "₹2,500 dinner on Saturday night",
+    "expected": "Normal"
+  },
+  {
+    "id": "TC-UNS-100",
+    "category": "Unfamiliar Behaviour Detection",
+    "scenario": "Multi-signal extreme",
+    "input": "3 AM + new recipient + 15x avg amt + new device",
+    "expected": "Strong Anomaly"
+  },
+  {
+    "id": "TC-UNS-101",
+    "category": "Suspicious Activity Clustering",
+    "scenario": "Normal daily cluster",
+    "input": "Low amount, daytime, known IDs",
+    "expected": "Core normal cluster"
+  },
+  {
+    "id": "TC-UNS-102",
+    "category": "Suspicious Activity Clustering",
+    "scenario": "Late-night high-value",
+    "input": "1-4 AM, large amounts, new IDs",
+    "expected": "Suspicious cluster"
+  },
+  {
+    "id": "TC-UNS-103",
+    "category": "Suspicious Activity Clustering",
+    "scenario": "Micro-probe cluster",
+    "input": "Many ₹1/₹2 test transactions before a big hit",
+    "expected": "Suspicious cluster"
+  },
+  {
+    "id": "TC-UNS-104",
+    "category": "Suspicious Activity Clustering",
+    "scenario": "Keyword-lure cluster",
+    "input": "Requests sharing 'KYC', 'refund', 'blocked' notes",
+    "expected": "Scam cluster"
+  },
+  {
+    "id": "TC-UNS-105",
+    "category": "Suspicious Activity Clustering",
+    "scenario": "Noise/singleton outlier",
+    "input": "One weird transaction matching no cluster (DBSCAN)",
+    "expected": "Noise / Flagged (-1)"
+  },
+  {
+    "id": "TC-UNS-106",
+    "category": "Suspicious Activity Clustering",
+    "scenario": "Repeat-decline cluster",
+    "input": "Multiple failed/rejected collect requests",
+    "expected": "Suspicious cluster"
+  },
+  {
+    "id": "TC-UNS-107",
+    "category": "Suspicious Activity Clustering",
+    "scenario": "Merchant routine cluster",
+    "input": "Small/medium amounts to verified handles",
+    "expected": "Normal cluster"
+  },
+  {
+    "id": "TC-UNS-108",
+    "category": "Suspicious Activity Clustering",
+    "scenario": "Round-amount burst cluster",
+    "input": "Dozens of exact ₹4,999 or ₹9,999 transfers",
+    "expected": "Structuring/Scam cluster"
+  },
+  {
+    "id": "TC-UNS-109",
+    "category": "Suspicious Activity Clustering",
+    "scenario": "Bill-pay window cluster",
+    "input": "1st-5th of month rent/utility payments",
+    "expected": "Normal cluster"
+  },
+  {
+    "id": "TC-UNS-110",
+    "category": "Suspicious Activity Clustering",
+    "scenario": "Mixed boundary point",
+    "input": "Slightly high amount during daytime to new contact",
+    "expected": "Edge of normal cluster"
+  },
+  {
+    "id": "TC-UNS-111",
+    "category": "Unusual Recipient or Account Activity",
+    "scenario": "Steady recipient",
+    "input": "Receives 3-5 txns/day normally",
+    "expected": "Normal"
+  },
+  {
+    "id": "TC-UNS-112",
+    "category": "Unusual Recipient or Account Activity",
+    "scenario": "Sudden inbound flood",
+    "input": "Receives 50 txns in 15 minutes (normally 1/day)",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-113",
+    "category": "Unusual Recipient or Account Activity",
+    "scenario": "Rapid cash-out",
+    "input": "Receives ₹40,000, transfers ₹39,500 out in 2 minutes",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-114",
+    "category": "Unusual Recipient or Account Activity",
+    "scenario": "High unique-sender ratio",
+    "input": "20 first-time senders paying same personal ID in 1 hr",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-115",
+    "category": "Unusual Recipient or Account Activity",
+    "scenario": "Dormant-to-active spike",
+    "input": "0 activity for 90 days, then 15 requests today",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-116",
+    "category": "Unusual Recipient or Account Activity",
+    "scenario": "Consistent round hits",
+    "input": "10 consecutive payments of exact ₹9,999",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-117",
+    "category": "Unusual Recipient or Account Activity",
+    "scenario": "High reject rate",
+    "input": "8 out of 10 outgoing collect requests rejected",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-118",
+    "category": "Unusual Recipient or Account Activity",
+    "scenario": "Normal payday bump",
+    "input": "Receives salary once a month on the 1st",
+    "expected": "Normal"
+  },
+  {
+    "id": "TC-UNS-119",
+    "category": "Unusual Recipient or Account Activity",
+    "scenario": "Night-only activity",
+    "input": "Account only transacts between 12 AM and 4 AM",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-120",
+    "category": "Unusual Recipient or Account Activity",
+    "scenario": "Identical note spam",
+    "input": "Sends exact note 'Urgent refund' to 15 users",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-121",
+    "category": "Analysis-History Anomaly Detection",
+    "scenario": "Routine user checks",
+    "input": "1-2 checks/day, low risk scores",
+    "expected": "Normal"
+  },
+  {
+    "id": "TC-UNS-122",
+    "category": "Analysis-History Anomaly Detection",
+    "scenario": "Panic burst",
+    "input": "User runs 15 checks in 10 min on same UPI ID",
+    "expected": "Anomaly (active pressure)"
+  },
+  {
+    "id": "TC-UNS-123",
+    "category": "Analysis-History Anomaly Detection",
+    "scenario": "Escalating risk trail",
+    "input": "3 checks in a row with scores 20 -> 55 -> 90",
+    "expected": "Anomaly (scam escalation)"
+  },
+  {
+    "id": "TC-UNS-124",
+    "category": "Analysis-History Anomaly Detection",
+    "scenario": "Multiple QR scans",
+    "input": "8 different suspicious QR codes analyzed in 5 min",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-125",
+    "category": "Analysis-History Anomaly Detection",
+    "scenario": "Repeated override",
+    "input": "User ignores 3 HIGH RISK warnings in a row",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "TC-UNS-126",
+    "category": "Analysis-History Anomaly Detection",
+    "scenario": "Cross-user surge",
+    "input": "20 different users analyze same UPI ID within 1 hr",
+    "expected": "Anomaly (active campaign)"
+  },
+  {
+    "id": "TC-UNS-127",
+    "category": "Analysis-History Anomaly Detection",
+    "scenario": "Language switch + urgency",
+    "input": "Switches alert language mid-session during high-risk",
+    "expected": "Review / Anomaly"
+  },
+  {
+    "id": "TC-UNS-128",
+    "category": "Analysis-History Anomaly Detection",
+    "scenario": "API/latency spike",
+    "input": "Analysis request >1,000 ms vs. normal <200 ms",
+    "expected": "SYSTEM_ANOMALY"
+  },
+  {
+    "id": "TC-UNS-129",
+    "category": "Analysis-History Anomaly Detection",
+    "scenario": "Normal weekly history",
+    "input": "5 checks/week, all low risk, spread out",
+    "expected": "Normal"
+  },
+  {
+    "id": "TC-UNS-130",
+    "category": "Analysis-History Anomaly Detection",
+    "scenario": "Off-hours check spike",
+    "input": "Cluster of high-risk analyses between 2 AM and 4 AM",
+    "expected": "Anomaly"
+  },
+  {
+    "id": "EDGE-G1",
+    "category": "False-Positive Trap (Genuine → Looks Fraud)",
+    "scenario": "Emergency Hospital Bill at 2:30 AM",
+    "input": "₹65,000 PAY to apollo.pharmacy88@ybl (first-time handle). Note: 'Urgent hospital deposit ICU admission.'",
+    "expected": "Additional Verification (soft prompt — do not hard-block a real medical emergency).",
+    "context": "Late-night timing + massive amount spike (30× user avg) + brand-new recipient + urgency keyword ('Urgent').",
+    "label": "GENUINE"
+  },
+  {
+    "id": "EDGE-G2",
+    "category": "False-Positive Trap (Genuine → Looks Fraud)",
+    "scenario": "Friend Using a New Bank UPI ID",
+    "input": "₹12,000 PAY to arjun.newbank@okaxis (Display: 'Arjun Reddy'). Note: 'Goa trip flight share.'",
+    "expected": "Additional Verification ('New UPI ID for Arjun — confirm via call/message before paying').",
+    "context": "Name matches a saved contact, but handle is brand-new (0 prior txns) — classic impersonation signal.",
+    "label": "GENUINE"
+  },
+  {
+    "id": "EDGE-G3",
+    "category": "False-Positive Trap (Genuine → Looks Fraud)",
+    "scenario": "Legitimate Large-Ticket Purchase",
+    "input": "₹85,000 PAY to croma.store@icici at 11:00 AM. User normally spends ₹300–₹1,200/day.",
+    "expected": "Approve or Light Caution (verified merchant registry overrides the amount spike).",
+    "context": "Extreme amount anomaly in Isolation Forest & HDBSCAN (-1 outlier).",
+    "label": "GENUINE"
+  },
+  {
+    "id": "EDGE-G4",
+    "category": "False-Positive Trap (Genuine → Looks Fraud)",
+    "scenario": "Splitting a Bill Rapidly (Burst)",
+    "input": "4 consecutive PAY transfers of ₹1,250 each within 2 minutes to 4 different friends. Note: 'Dinner.'",
+    "expected": "Approve (normal friend clique in Louvain/NetworkX + PAY direction).",
+    "context": "High transaction velocity burst + repeated identical amounts (mimics structuring/bot draining).",
+    "label": "GENUINE"
+  },
+  {
+    "id": "EDGE-G5",
+    "category": "False-Positive Trap (Genuine → Looks Fraud)",
+    "scenario": "New Landlord Rent via Collect Request",
+    "input": "₹18,000 COLLECT from suresh.owner@okhdfc at 7:00 PM. Note: 'January flat rent deposit.' First time paying.",
+    "expected": "Additional Verification (prompt user to confirm lease/owner name and handle before approving).",
+    "context": "High-value COLLECT request from an unseen personal handle (normally flags high risk).",
+    "label": "GENUINE"
+  },
+  {
+    "id": "EDGE-G6",
+    "category": "False-Positive Trap (Genuine → Looks Fraud)",
+    "scenario": "Joking Payment Note with Friend",
+    "input": "₹500 PAY to saved friend ravi.k@ybl at 9:15 PM. Note: 'Urgent scam lottery prize hahaha.'",
+    "expected": "Approve (high Familiarity Index + small amount + PAY direction overrides playful keywords).",
+    "context": "Linear SVM triggers high scam score due to literal keywords ('urgent', 'scam', 'lottery', 'prize').",
+    "label": "GENUINE"
+  },
+  {
+    "id": "EDGE-G7",
+    "category": "False-Positive Trap (Genuine → Looks Fraud)",
+    "scenario": "Traveling Abroad / New IP & Odd Hour",
+    "input": "₹4,200 PAY to makemytrip@icici at 3:40 AM from a new IP/location while booking a sudden return flight.",
+    "expected": "Approve or Light Caution (verified travel merchant registry neutralizes timing/IP anomaly).",
+    "context": "Location/IP jump + 3:40 AM timestamp + new device/session triggers Unfamiliar Behaviour Anomaly.",
+    "label": "GENUINE"
+  },
+  {
+    "id": "EDGE-G8",
+    "category": "False-Positive Trap (Genuine → Looks Fraud)",
+    "scenario": "College Club / Event Fee Collection",
+    "input": "Student handle cmr.azura@ybl receives 45 transfers of exact ₹300 within 20 minutes. Note: 'Event reg.'",
+    "expected": "Approve (consistent event notes, zero fraud reports, shared campus/friend clique).",
+    "context": "Looks like a star-collector fraud hub in Louvain/NetworkX with sudden inbound flood of exact amounts.",
+    "label": "GENUINE"
+  },
+  {
+    "id": "EDGE-G9",
+    "category": "False-Positive Trap (Genuine → Looks Fraud)",
+    "scenario": "Returning to a Dormant Family Account",
+    "input": "₹10,000 PAY to saved contact uncle.home@sbi after 11 months of zero activity. Note: 'Festival gift.'",
+    "expected": "Approve (known verified family contact, clean history, benign intent).",
+    "context": "Dormant-to-active transition + larger-than-average transfer flags as unfamiliar pattern.",
+    "label": "GENUINE"
+  },
+  {
+    "id": "EDGE-G10",
+    "category": "False-Positive Trap (Genuine → Looks Fraud)",
+    "scenario": "Multiple Retries After Bank Timeout",
+    "input": "5 consecutive PAY attempts of ₹6,500 to electricity.board@icici within 4 minutes (4 failed due to server down).",
+    "expected": "Approve (same verified utility merchant, identical legitimate bill attempt).",
+    "context": "Rapid retry burst mimics automated card/UPI testing or panic coercion.",
+    "label": "GENUINE"
+  },
+  {
+    "id": "EDGE-F1",
+    "category": "False-Negative Trap (Fraud → Looks Genuine)",
+    "scenario": "₹1 / ₹10 Micro-Probe Bait",
+    "input": "₹10 COLLECT request from verify.rewards@okhdfc at 1:00 PM. Note: 'Small verification fee.'",
+    "expected": "Display Warning (flags COLLECT direction mismatch + unverified reward handle).",
+    "context": "Tiny amount passes normal amount-anomaly checks; daytime hour; no threatening language.",
+    "label": "FRAUD"
+  },
+  {
+    "id": "EDGE-F2",
+    "category": "False-Negative Trap (Fraud → Looks Genuine)",
+    "scenario": "Polite, Calm Social Engineering",
+    "input": "₹9,500 COLLECT from rahul.consult@ybl. Note: 'Hi, please accept the booking adjustment refund as discussed on call. Thank you!'",
+    "expected": "Display Warning / Block (Rule-based direction check catches COLLECT debit vs. 'refund' intent).",
+    "context": "Zero scam keywords in Linear SVM — polite, natural English tone; moderate amount under ₹10,000.",
+    "label": "FRAUD"
+  },
+  {
+    "id": "EDGE-F3",
+    "category": "False-Negative Trap (Fraud → Looks Genuine)",
+    "scenario": "Compromised Known Friend Account",
+    "input": "₹15,000 PAY to a saved friend's real UPI ID (kiran.kumar@okicici). Note: 'Need 15k fast will return tonight.'",
+    "expected": "Additional Verification (unusual urgency + sudden amount jump triggers 'Call Kiran on his saved number').",
+    "context": "100% familiar recipient, verified handle, trusted graph clique, clean past history.",
+    "label": "FRAUD"
+  },
+  {
+    "id": "EDGE-F4",
+    "category": "False-Negative Trap (Fraud → Looks Genuine)",
+    "scenario": "Look-Alike Verified Merchant",
+    "input": "₹2,499 PAY to amaz0n.deals@okaxis (zero instead of 'o', Display: 'Amazon Deals'). Note: 'Order confirmation.'",
+    "expected": "Display Warning / Block (Merchant Identity Consistency catches homoglyph/typosquatting handle).",
+    "context": "Normal daytime purchase amount, PAY direction (not COLLECT), realistic merchant note.",
+    "label": "FRAUD"
+  },
+  {
+    "id": "EDGE-F5",
+    "category": "False-Negative Trap (Fraud → Looks Genuine)",
+    "scenario": "Regional Language / Transliterated Lure",
+    "input": "₹7,000 COLLECT from helpdesk.pay99@ybl. Note: 'Mee refund ravadaniki PIN enter cheyandi' (Telugu in English letters).",
+    "expected": "Display Warning / Block (Direction rule + multilingual intent model catches COLLECT + refund).",
+    "context": "English-only TF-IDF/Linear SVM misses transliterated Telugu/Hindi urgency & refund terms.",
+    "label": "FRAUD"
+  },
+  {
+    "id": "EDGE-F6",
+    "category": "False-Negative Trap (Fraud → Looks Genuine)",
+    "scenario": "Blank / Minimal Payment Note",
+    "input": "₹19,999 COLLECT from fast.pay77@okicici at 2:00 PM. Note: '' (completely blank).",
+    "expected": "Display Warning (high-value COLLECT from unseen handle with missing proof of purpose).",
+    "context": "No text means Linear SVM / NLP sees zero scam keywords; normal daytime hour.",
+    "label": "FRAUD"
+  },
+  {
+    "id": "EDGE-F7",
+    "category": "False-Negative Trap (Fraud → Looks Genuine)",
+    "scenario": "Small Repeated Subscription Drain",
+    "input": "₹499 COLLECT request from music.club.offer@ybl appearing every 3 days with note: 'Monthly renewal.'",
+    "expected": "Display Warning (unverified merchant handle + unusual 3-day recurrence for a 'monthly' note).",
+    "context": "Small ₹499 amount looks like a routine OTT/music subscription; calm, clean wording.",
+    "label": "FRAUD"
+  },
+  {
+    "id": "EDGE-F8",
+    "category": "False-Negative Trap (Fraud → Looks Genuine)",
+    "scenario": "Fake Merchant with Official-Sounding Legal Name",
+    "input": "₹6,800 PAY to zomata.logistics@okhdfc (Display: 'Zomato Partner'). Note: 'Order delivery settlement.'",
+    "expected": "Display Warning (fuzzy string match flags 'zomata' vs. verified 'zomato@icici').",
+    "context": "Normal business-like note, PAY direction, believable corporate phrasing.",
+    "label": "FRAUD"
+  },
+  {
+    "id": "EDGE-F9",
+    "category": "False-Negative Trap (Fraud → Looks Genuine)",
+    "scenario": "Multi-Step Structuring Under ₹5,000",
+    "input": "3 separate PAY requests of ₹4,500 each over 3 hours to 3 different handles sharing the same device hash.",
+    "expected": "Display Warning / Investigator Review (Louvain/NetworkX catches shared device cluster & mule fan-out).",
+    "context": "Each individual request stays below ₹5,000 threshold, clean notes, daytime hours.",
+    "label": "FRAUD"
+  },
+  {
+    "id": "EDGE-F10",
+    "category": "False-Negative Trap (Fraud → Looks Genuine)",
+    "scenario": "Disguised QR Swap at a Real Shop",
+    "input": "User scans QR pasted over counter; ₹350 PAY to ramesh.personal92@ybl while user expects 'Sri Sai Bakery'.",
+    "expected": "Additional Verification / Warning (Merchant Identity Consistency detects personal handle vs. shop name).",
+    "context": "Tiny normal amount (₹350), daytime hour, PAY direction, zero scam text.",
+    "label": "FRAUD"
+  }
+]

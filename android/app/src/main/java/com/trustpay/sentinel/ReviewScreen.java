@@ -106,7 +106,7 @@ final class ReviewScreen {
                     .setMessage(raw+"\n\n"+ReviewedInput.preview(raw)+"\nSend for analysis only?")
                     .setNegativeButton("Edit",null).setPositiveButton("Confirm and send",(dialog,w)->{
                         status.setText("Processing…");submit.setEnabled(false);
-                        a.calls.run(client,()->client.submit(input),r->status.setText("Request processed."),
+                        a.calls.run(client,()->client.submit(input),r->{if(r.has("review"))a.modelReview(r);else status.setText("Request processed.");},
                             e->status.setText(e.display()),()->{submit.setEnabled(true);status.setText("Ready to retry.");});
                     }).show();
             }catch(IllegalArgumentException e){status.setText("Check input format, amount, backend address and length. Remove private codes.");}
