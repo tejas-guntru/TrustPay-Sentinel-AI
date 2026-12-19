@@ -53,6 +53,8 @@ class RequestContext:
                 "route":getattr(scope.get("route"),"path","unmatched"),
                 "method":method if method in {"GET","POST","PATCH","DELETE","PUT","HEAD","OPTIONS"} else "OTHER",
                 "state":ctx.state.value if ctx else None,
+                "feature_count":getattr(request.state,"feature_count",None),
+                "missing_count":getattr(request.state,"missing_count",None),
                 "error_code":code.value if isinstance(code,ErrorCode) else None,
                 "component":getattr(request.state,"component","http"),
             })

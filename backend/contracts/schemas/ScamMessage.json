@@ -2,6 +2,10 @@
   "$defs": {
     "Channel": {
       "enum": [
+        "direct",
+        "website",
+        "in_person",
+        "unknown",
         "manual",
         "sms",
         "messaging_app",

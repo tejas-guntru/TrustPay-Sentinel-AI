@@ -68,6 +68,10 @@ class Action(StrEnum):
 
 
 class Channel(StrEnum):
+    DIRECT = "direct"
+    WEBSITE = "website"
+    IN_PERSON = "in_person"
+    UNKNOWN = "unknown"
     MANUAL = "manual"
     SMS = "sms"
     MESSAGING_APP = "messaging_app"

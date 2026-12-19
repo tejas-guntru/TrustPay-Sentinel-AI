@@ -13,7 +13,7 @@ public final class ApiErrorMapper {
         INVALID_INPUT(422, "Check the payment fields and remove sensitive information.", false, false),
         INVALID_AMOUNT(422, "Enter a valid payment amount.", false, false),
         INVALID_UPI_ID(422, "Enter a valid recipient identifier.", false, false),
-        UNSUPPORTED_INPUT(422, "Only manual payments are available", false, false),
+        UNSUPPORTED_INPUT(422, "Unsupported input type or payload.", false, false),
         UNSUPPORTED_VERSION(422, "Unsupported schema version", false, false),
         INVALID_REQUEST_ID(422, "Invalid client request identifier.", false, false),
         RESOURCE_NOT_FOUND(404, "Not Found", false, false),

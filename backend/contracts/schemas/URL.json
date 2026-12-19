@@ -2,6 +2,10 @@
   "$defs": {
     "Channel": {
       "enum": [
+        "direct",
+        "website",
+        "in_person",
+        "unknown",
         "manual",
         "sms",
         "messaging_app",
@@ -23,7 +27,7 @@
     "url_text": {
       "maxLength": 500,
       "minLength": 1,
-      "pattern": "^https?://[A-Za-z0-9.-]+(?:[/?#].*)?$",
+      "pattern": "^(?i:https?)://[^\\s]+$",
       "title": "Url Text",
       "type": "string"
     }

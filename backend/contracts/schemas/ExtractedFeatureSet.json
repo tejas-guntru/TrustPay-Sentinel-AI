@@ -135,6 +135,20 @@
   },
   "additionalProperties": false,
   "properties": {
+    "extraction_ms": {
+      "anyOf": [
+        {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Extraction Ms"
+    },
     "extraction_status": {
       "enum": [
         "completed",
@@ -154,7 +168,7 @@
       "items": {
         "$ref": "#/$defs/ExtractedFeature"
       },
-      "maxItems": 64,
+      "maxItems": 128,
       "title": "Features",
       "type": "array"
     },
@@ -168,7 +182,7 @@
         "pattern": "^[a-zA-Z0-9_-]{1,64}$",
         "type": "string"
       },
-      "maxItems": 32,
+      "maxItems": 128,
       "title": "Missing Features",
       "type": "array"
     },
@@ -178,7 +192,7 @@
         "minLength": 1,
         "type": "string"
       },
-      "maxItems": 16,
+      "maxItems": 32,
       "title": "Warnings",
       "type": "array"
     }

@@ -33,15 +33,31 @@
   "additionalProperties": false,
   "properties": {
     "amount_minor_units": {
-      "maximum": 100000000,
-      "minimum": 1,
-      "title": "Amount Minor Units",
-      "type": "integer"
+      "anyOf": [
+        {
+          "maximum": 100000000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Amount Minor Units"
     },
     "currency": {
-      "const": "INR",
-      "title": "Currency",
-      "type": "string"
+      "anyOf": [
+        {
+          "const": "INR",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Currency"
     },
     "evidence_reference": {
       "pattern": "^[a-zA-Z0-9_-]{1,64}$",
@@ -67,8 +83,6 @@
   },
   "required": [
     "extracted_fields",
-    "amount_minor_units",
-    "currency",
     "evidence_reference"
   ],
   "title": "Invoice",
