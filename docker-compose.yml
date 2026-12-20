@@ -1,0 +1,22 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////data/trustpay.db}
+      RECIPIENT_HMAC_KEY: ${RECIPIENT_HMAC_KEY:?Supply an independent random key}
+      ANALYSIS_IDEMPOTENCY_KEY: ${ANALYSIS_IDEMPOTENCY_KEY:?Supply an independent random key}
+      TRUSTPAY_LAB: "${TRUSTPAY_LAB:-0}"
+      LAB_SIGN: ${LAB_SIGN:-}
+      LAB_SEAL: ${LAB_SEAL:-}
+    volumes:
+      - db:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+volumes:
+  db: {}
