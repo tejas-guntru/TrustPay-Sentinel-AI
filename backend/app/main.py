@@ -58,6 +58,10 @@ def create_app(settings: Settings) -> FastAPI:
         api.state.settings=settings
         api.state.sign,api.state.seal=keys(settings)
         api.include_router(lab)
+        # SQLite read-to-write upgrades deadlock across concurrent lab transactions.
+        # Queue writes before authentication opens a transaction (single-worker lab).
+        from asyncio import Lock
+        sqlite_writer = Lock() if api.state.engine.dialect.name == "sqlite" else None
 
         @api.middleware("http")
         async def limits(request,call_next):
@@ -69,7 +73,11 @@ def create_app(settings: Settings) -> FastAPI:
                     size=request.headers.get("content-length","")
                     if not size.isdigit() or int(size)>65536 or "transfer-encoding" in request.headers:
                         return JSONResponse({},413)
-            result=await call_next(request)
+            if sqlite_writer and request.method == "POST" and request.url.path.startswith("/api/lab/"):
+                async with sqlite_writer:
+                    result = await call_next(request)
+            else:
+                result = await call_next(request)
             result.headers["Cache-Control"]="no-store"
             return result
     from app.core.throttle import Throttle
