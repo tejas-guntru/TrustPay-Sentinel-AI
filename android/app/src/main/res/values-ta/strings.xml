@@ -268,4 +268,6 @@
   <string name="additional_42">கட்டணம் உறுதியில்லை</string>
   <string name="additional_43">சான்று மட்டும். இறுதி முடிவு இல்லை.</string>
   <string name="additional_44">ஆய்வுக்கு ஆங்கிலம், தெலுங்கு அல்லது இந்தி தேர்ந்தெடுக்கவும்.</string>
+  <string-array name="safety_guide"><item>மாதிரி விவரங்களை மட்டும் பயன்படுத்தவும். பணம் அனுப்பப்படாது.</item><item>பகுப்பாய்வில் பணக் கோரிக்கையை உள்ளிடவும்.</item><item>காரணங்களைப் படிக்கவும். குறைந்த மதிப்பெண் உத்தரவாதம் இல்லை.</item><item>பணம் அனுப்பும் முன் சரிபார்க்கவும். சந்தேகம் இருந்தால் ஆதாரத்தைச் சேமிக்கவும்.</item><item>மூடு</item><item>அடுத்து</item><item>முடி</item><item>பின்</item></string-array>
+  <string name="guide_replay">வழிகாட்டியை மீண்டும் காண்க</string>
 </resources>

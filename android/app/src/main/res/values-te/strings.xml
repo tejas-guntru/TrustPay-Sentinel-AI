@@ -268,4 +268,6 @@
   <string name="additional_42">చెల్లింపు నిర్ధారణ కాలేదు</string>
   <string name="additional_43">ఆధారాలు మాత్రమే. తుది నిర్ణయం లేదు.</string>
   <string name="additional_44">విశ్లేషణకు ఇంగ్లీష్, తెలుగు లేదా హిందీ ఎంచుకోండి.</string>
+  <string-array name="safety_guide"><item>నమూనా వివరాలనే వాడండి. డబ్బు బదిలీ కాదు.</item><item>విశ్లేషణలో చెల్లింపు అభ్యర్థనను నమోదు చేయండి.</item><item>కారణాలు చదవండి. తక్కువ స్కోరు హామీ కాదు.</item><item>చెల్లించే ముందు స్వయంగా తనిఖీ చేయండి. అనుమానం ఉంటే ఆధారాలు భద్రపరచండి.</item><item>మూసివేయి</item><item>తదుపరి</item><item>ముగించు</item><item>వెనుకకు</item></string-array>
+  <string name="guide_replay">మార్గదర్శిని మళ్లీ చూడండి</string>
 </resources>

@@ -61,6 +61,10 @@ public class MainActivity extends Activity {
         locale=new LocaleManager(this);
         simple=prefs.getBoolean("simple",false);
         show("Home");
+        if(!prefs.getBoolean("guideShown",false) && android.content.Intent.ACTION_MAIN.equals(getIntent().getAction())){
+            prefs.edit().putBoolean("guideShown",true).apply();
+            onboarding(0);
+        }
         if(android.content.Intent.ACTION_SEND.equals(getIntent().getAction()) && "text/plain".equals(getIntent().getType())){
             String shared=getIntent().getStringExtra(android.content.Intent.EXTRA_TEXT);
             if(shared!=null){show("Review input");review.open("scam_message",shared);}
@@ -183,5 +187,12 @@ public class MainActivity extends Activity {
     void reports(){ forms.reports(); }
     void settings(){ forms.settings(); }
     @Override protected void onActivityResult(int requestCode,int resultCode,android.content.Intent data){ super.onActivityResult(requestCode,resultCode,data); if(requestCode==7373){if(resultCode==RESULT_OK)lab.export(data);return;} review.result(requestCode,resultCode,data); if(forms!=null)forms.onActivityResult(requestCode,resultCode,data); }
-    void onboarding(int step){String[] titles={"Welcome to TrustPay","Analyze a fictional UPI request","Read the risk explanation","Choose a safe next step"};String[] descriptions={"Your native Android demo. No payments or banking access.","Use the native Analyze form, or load the sample refund scam.","Review matched rules and missing evidence. A low score does not guarantee safety.","Verify independently or cancel the simulation. Explore reporting and other placeholder modules in More."};AlertDialog.Builder d=new AlertDialog.Builder(this).setTitle((step+1)+" / 4  ·  "+titles[step]).setMessage(descriptions[step]).setNegativeButton("Close",null).setPositiveButton(step==3?"Finish":"Next",(dialog,w)->{if(step<3)onboarding(step+1);});if(step>0)d.setNeutralButton("Back",(dialog,w)->onboarding(step-1));d.show();}
+    void onboarding(int step){
+        String[] guide=locale.res.getStringArray(R.array.safety_guide);
+        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle((step+1)+" / 4  ·  "+"TrustPay")
+            .setMessage(guide[step]).setNegativeButton(guide[4],null)
+            .setPositiveButton(step==3?guide[6]:guide[5],(d,w)->{if(step<3)onboarding(step+1);});
+        if(step>0)dialog.setNeutralButton(guide[7],(d,w)->onboarding(step-1));
+        dialog.show();
+    }
 }

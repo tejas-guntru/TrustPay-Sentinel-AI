@@ -268,4 +268,6 @@
   <string name="additional_42">ಪಾವತಿ ದೃಢಪಟ್ಟಿಲ್ಲ</string>
   <string name="additional_43">ಸಾಕ್ಷ್ಯ ಮಾತ್ರ. ಅಂತಿಮ ನಿರ್ಧಾರ ಇಲ್ಲ.</string>
   <string name="additional_44">ಪರಿಶೀಲನೆಗೆ ಇಂಗ್ಲಿಷ್, ತೆಲುಗು ಅಥವಾ ಹಿಂದಿ ಆರಿಸಿ.</string>
+  <string-array name="safety_guide"><item>ಮಾದರಿ ವಿವರಗಳನ್ನು ಮಾತ್ರ ಬಳಸಿ. ಹಣ ವರ್ಗಾವಣೆಯಾಗುವುದಿಲ್ಲ.</item><item>ವಿಶ್ಲೇಷಣೆಯಲ್ಲಿ ಪಾವತಿ ವಿನಂತಿಯನ್ನು ನಮೂದಿಸಿ.</item><item>ಕಾರಣಗಳನ್ನು ಓದಿ. ಕಡಿಮೆ ಅಂಕ ಖಾತರಿ ಅಲ್ಲ.</item><item>ಪಾವತಿಗೆ ಮುನ್ನ ಪರಿಶೀಲಿಸಿ. ಅನುಮಾನವಿದ್ದರೆ ಸಾಕ್ಷ್ಯ ಉಳಿಸಿ.</item><item>ಮುಚ್ಚಿ</item><item>ಮುಂದೆ</item><item>ಮುಗಿಸಿ</item><item>ಹಿಂದೆ</item></string-array>
+  <string name="guide_replay">ಮಾರ್ಗದರ್ಶಿ ಮತ್ತೆ ನೋಡಿ</string>
 </resources>
