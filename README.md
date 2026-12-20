@@ -1,1108 +1,348 @@
+# TrustPay Sentinel AI — UPI Fraud Analysis and Scam Journey Investigation
 
-# TrustPay Sentinel AI
+**Android Java** · `Python 3.12` · `FastAPI 0.121.3` · `scikit-learn 1.6.1` · **6 interface languages**
 
-### Evidence-Driven UPI Fraud Investigation and Scam Journey Intelligence
+**HackWithAditya 2026 · Phase 2 · HWA26-XDS4**
 
-**Investigate Before You Pay. Detect Before You Lose.**
+A caller promises a refund, asks for a small verification payment, then sends a larger collect request. Each step may look plausible on its own. TrustPay Sentinel AI connects the requests, explains why the payment direction conflicts with the promise, and lets the user preserve evidence before deciding what to do.
 
----
+The native Android client supports local rule checks and a protected FastAPI investigation workspace. The prototype uses fictional transactions. It cannot transfer funds, confirm bank settlement, block an account or submit a complaint.
 
-## 1. Project Information
-
-| Field | Details |
-|---|---|
-| Project Name | TrustPay Sentinel AI |
-| Team Name | Visionaries |
-| Team ID | HWA26-XDS4 |
-| Event | HackWithAditya 2026 |
-| Institution | Aditya University |
-| Team Number | 132 |
-| Seat Number | 134 |
-| Hall | 4.2 |
-| Team Size | 6 Members |
-| Duration | 48 Hours |
-| Hackathon Dates | 18–20 December 2026 |
+[Architecture](#system-architecture) · [Features](#key-features) · [Quick start](#quick-start) · [Configuration](#environment-variables) · [Walkthrough](#operation-guide) · [Tests](#testing-and-validation) · [Results](#measured-results)
 
 ---
 
-## 2. Problem Statement
+## System Architecture
 
-Existing digital payment security mechanisms primarily focus on individual transactions, authentication and previously reported fraudulent accounts.
+### Proposed system design
 
-However, sophisticated UPI scams exploit social engineering, payment intent manipulation, repeated payment requests, recipient changes and gradual financial escalation.
+The diagram maps the supplied system design to a future distributed deployment. The local prototype runs with Android, one FastAPI service and SQLite.
 
-Users often recognize fraudulent activity only after completing a payment.
+```mermaid
+flowchart TB
+    U["Web and mobile clients"] --> DNS["DNS"] --> LB["Nginx load balancer"]
+    CDN["CDN · static assets"] --> U
+    LB --> G1["FastAPI gateway 1"]
+    LB --> G2["FastAPI gateway 2"]
+    G1 --> AUTH["JWT · role checks · rate limits"]
+    G2 --> AUTH
+    AUTH --> ORCH["Request and case orchestration"]
+    AUTH --> MEDIA["Evidence and media service"]
+    REF["Synthetic sources and reports"] --> SEARCH["Search and reference checks"]
+    SEARCH --> ORCH
+    ORCH <--> CACHE[("Redis cache")]
+    ORCH --> AI["ML and graph analysis"]
+    AI --> CASES[("Users · requests · cases")]
+    ORCH --> CASES
+    MEDIA --> STORE[("File and object storage")]
+    STORE --> Q["Media processing queue"] --> WORK["Media workers"]
+    WORK --> CASES
+    AI --> ALERT["Notification queue"] --> FEED["In-app alerts"]
+    CASES --> DW[("Analytics warehouse")] --> REPORT["Reports and dashboards"]
+    classDef entry fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef engine fill:#ccfbf1,stroke:#0f766e,color:#134e4a
+    classDef storage fill:#fef3c7,stroke:#b45309,color:#78350f
+    class U,DNS,LB,G1,G2,CDN entry
+    class AI,AUTH,ORCH,MEDIA,SEARCH engine
+    class CACHE,CASES,STORE,DW storage
+```
 
-TrustPay Sentinel AI addresses this problem through evidence-driven pre-payment investigation, behavioral analysis and scam journey intelligence.
-
----
-
-## 3. Proposed Solution
-
-TrustPay Sentinel AI is a cybersecurity-focused pre-payment investigation platform that analyzes suspicious UPI payment requests, identifies relationships between multiple requests, detects potential scam journeys and provides explainable preventive warnings.
-
-Instead of examining a payment request in isolation, TrustPay investigates the network of activity surrounding it.
-
-### Core Objectives
-
-- Detect suspicious payment requests before payment.
-- Identify contradictions between user intent and payment details.
-- Connect related historical payment requests.
-- Detect coordinated scam journeys.
-- Identify suspicious payment escalation.
-- Generate explainable risk assessments.
-- Interrupt potential scam journeys.
-- Generate digital evidence reports.
-- Provide multilingual fraud warnings.
-- Protect sensitive information through cybersecurity controls.
-
----
-
-## 4. System Architecture
+### Implemented data flow
 
 ```mermaid
 flowchart TD
-    A[UPI ID / QR / Amount] --> E[React Web Application]
-    B[Payment Note and User Intent] --> E
-    C[Community Reports] --> E
-    D[Synthetic Request History] --> E
-
-    E --> F[FastAPI Security Gateway]
-
-    F --> G[Authentication and RBAC]
-    G --> H[Input Validation and Rate Limiting]
-
-    H --> I[R1 - Payment Request Analysis]
-    H --> J[R2 - Scam Journey Intelligence]
-
-    I --> I1[Intent Verification]
-    I --> I2[Historical Request Analysis]
-    I --> I3[Behavioral Analysis]
-
-    J --> J1[Graph Intelligence]
-    J --> J2[Message Similarity]
-    J --> J3[Escalation Detection]
-
-    I1 --> K[TrustPay Innovation Engine]
-    I2 --> K
-    I3 --> K
-    J1 --> K
-    J2 --> K
-    J3 --> K
-
-    K --> K1[PTIN]
-    K --> K2[FCE]
-    K --> K3[TrustRadar]
-    K --> K4[Proof of Purpose]
-
-    K1 --> L[Explainable Risk Engine]
-    K2 --> L
-    K3 --> L
-    K4 --> L
-
-    L --> M[Scam Journey Interruption]
-
-    M --> N[Proceed Cautiously]
-    M --> O[Verify Independently]
-    M --> P[Cancel Simulated Handoff]
-
-    M --> Q[R3 - Evidence and Reporting]
-    M --> R[R5 - Multilingual Voice Alerts]
-    M --> S[Trust Recovery and Appeals]
-
-    Q --> T[(SQLite Database)]
-    H --> T
-    I <--> T
-    J <--> T
-    S --> T
-
-    T --> U[Security Audit Logs]
-
-    V[NFR - Testing and Performance] -.-> E
-    V -.-> F
-    V -.-> L
+    A[Android payment review] --> B{Analysis mode}
+    B -->|On device| C[Local rule checks]
+    C --> D[Risk explanation and next steps]
+    B -->|Protected workspace| E[FastAPI authentication and role checks]
+    E --> F[Validate and normalize input]
+    F --> G[Extract payment and message features]
+    G --> H[Applicable detection engines]
+    H --> I[Combine signals and explain uncertainty]
+    I --> D
+    I --> J[Correlate events within the incident]
+    J --> K[(SQLite case and evidence records)]
+    K --> L[Verify evidence integrity]
+    L --> M[PDF report and complaint draft]
 ```
 
----
-
-## 5. Official Hackathon Requirements
-
-| ID | Requirement | Points | Checkpoint |
-|---|---|---:|---|
-| R1 | Payment Request Analysis | 10 | MC-2 |
-| R2 | Scam Journey Detection | 9 | MC-2 |
-| R3 | Evidence and Reporting | 7 | MC-3 |
-| R4 | Role-Based Access and Payment Data Protection | 7 | MC-3 |
-| R5 | Multilingual Support and Accessibility | 5 | MC-4 |
-| NFR | Performance, Testing and Deployment | 4 | MC-4 |
-| | **Total** | **42** | |
-
----
-
-## 6. R1 - Payment Request Analysis
-
-### Objective
-
-Analyze individual payment requests and identify suspicious characteristics before the user completes a payment.
-
-### Input Parameters
-
-- UPI ID
-- Payment amount
-- Payment note
-- User intent
-- Request context
-- Synthetic device identifier, when available
-- Optional QR code input
-
-### Detection Mechanisms
-
-- UPI ID format validation
-- Payment amount anomaly detection
-- Payment intent verification
-- Suspicious message detection
-- Historical request lookup
-- Recipient inconsistency detection
-- Community report matching
-- Behavioral pattern analysis
-
-### Algorithms
-
-| Algorithm | Purpose |
-|---|---|
-| Regular Expressions | UPI ID format validation |
-| TF-IDF | Payment message feature extraction |
-| Cosine Similarity | Suspicious message comparison |
-| Statistical Analysis | Payment amount anomaly detection |
-| Exact Identifier Matching | Historical request linking |
-| Weighted Risk Scoring | Explainable risk assessment |
-
-### Expected Output
-
-- Risk score between 0 and 100
-- Risk classification
-- Evidence supporting the assessment
-- Related historical requests
-- Recommended preventive action
-- Missing information and uncertainty
-
-### Acceptance Criteria
-
-- Analyze UPI ID, amount, note and context.
-- Display risk score and reasons in under 2 seconds.
-- Link earlier requests from the same ID or available synthetic device.
-- Display a warning in understandable language.
-
----
-
-## 7. R2 - Scam Journey Detection
-
-### Objective
-
-Identify suspicious relationships between multiple payment requests and detect coordinated scam journeys.
-
-### Graph Intelligence
-
-The system represents payment requests and related entities as graph nodes.
-
-Relationships between nodes may include:
-
-- Matching UPI identifiers
-- Matching synthetic device identifiers
-- Similar payment messages
-- Repeated payment requests
-- Temporal relationships
-- Suspicious payment escalation
-- Verified community reports
-
-### Scam Journey Example
+### Protected investigation sequence
 
 ```mermaid
-flowchart LR
-    A[Request 1: INR 10] --> B[Request 2: INR 100]
-    B --> C[Request 3: INR 500]
-    C --> D[Request 4: INR 15000]
-    D --> E[Escalation Detected]
-    F[Similar Payment Notes] --> E
-    G[Matching Recipient] --> E
-    E --> H[Evidence-Based Warning]
+sequenceDiagram
+    actor Owner
+    participant App as Android
+    participant API as FastAPI
+    participant ML as Detection engines
+    participant DB as Case storage
+    Owner->>App: Review a payment request
+    App->>API: Submit input with session token
+    API->>API: Check identity, ownership and input
+    API->>ML: Analyze available context
+    ML-->>API: Signals and missing evidence
+    API->>DB: Store encrypted event
+    DB-->>API: Incident timeline
+    API-->>App: Risk level, reasons and next step
+    opt Owner requests a report
+        App->>API: Request incident report
+        API->>DB: Retrieve authorized evidence
+        alt Integrity checks pass
+            API-->>App: PDF and complaint draft
+        else Evidence mismatch
+            API-->>App: Reject report generation
+        end
+    end
 ```
 
-### Algorithms
+### Subsystem data flows
 
-| Algorithm | Application |
-|---|---|
-| Breadth-First Search | Explore connected requests |
-| Connected Components | Identify related request clusters |
-| TF-IDF | Extract message features |
-| Cosine Similarity | Identify similar scam messages |
-| Sequential Pattern Detection | Detect payment escalation |
-| Rule-Based Classification | Classify suspicious journeys |
-| Graph Risk Propagation | Estimate risk from connected evidence |
+1. **Payment analysis** compares the declared purpose, requested action, recipient, amount and available context. A promised credit followed by a debit request is a reason to pause.
+2. **Journey detection** links events within an incident using shared references, device or thread identifiers and phrase similarity. The correlation window is one hour. Similar wording alone cannot establish escalation.
+3. **Evidence and reporting** stores encrypted records, verifies their hashes and builds a timeline. The owner can preview a PDF and copy a complaint draft for review.
+4. **Access control** checks the authenticated account, role, ownership and analyst assignment before releasing case data. Administrators manage access and audit information.
+5. **Accessibility** provides a language switch, four-step onboarding, simple mode, text scaling and spoken safety guidance when the selected voice is available.
 
-### Evaluation Requirements
+### Concurrency and storage
 
-- 50 synthetic scam journeys.
-- 50 synthetic normal journeys.
-- Minimum precision of 80%.
-- Minimum recall of 80%.
-- Explain the pattern behind each detection.
-- Display an interactive relationship graph.
+The development backend reuses initialized models. A per-process lock serializes SQLite writes on protected lab POST routes to avoid transaction conflicts. The local profile uses one Uvicorn worker. PostgreSQL configuration is available through SQLAlchemy and Psycopg. Multi-worker behavior and PostgreSQL performance require separate testing.
 
-The evaluation dataset must be separate from the examples used to tune detection thresholds.
+## Key Features
 
----
-
-## 8. TrustPay Core Innovations
-
-### 8.1 PTIN
-
-Pre-Transaction Intent Network.
-
-PTIN investigates patterns across observed payment requests, including requests that were never completed.
-
-It helps identify suspicious behavior before financial loss occurs.
-
-### 8.2 FCE
-
-Fraud Contradiction Engine.
-
-FCE identifies inconsistencies between:
-
-- Claimed payment purpose
-- Recipient identity
-- Payment direction
-- Requested amount
-- Historical claims
-- Available supporting evidence
-
-Example:
-
-A person claims to be providing a refund but requests the user to authorize an outgoing payment.
-
-The system identifies the contradiction and recommends independent verification.
-
-### 8.3 TrustRadar
-
-TrustRadar investigates potential risk associated with connected entities, even when a particular recipient has no direct community reports.
-
-Risk is inferred using available relationship evidence.
-
-An inferred relationship does not establish that a recipient is fraudulent.
-
-### 8.4 Proof of Purpose
-
-Proof of Purpose verifies whether a payment request matches available supporting documents.
-
-The hackathon prototype uses digitally signed synthetic invoices to demonstrate:
-
-- Document integrity
-- Issuer verification against trusted demo keys
-- Recipient consistency
-- Amount consistency
-- Payment purpose verification
-
-### 8.5 Scam Journey Interruption
-
-The system converts technical detection results into actionable preventive recommendations.
-
-Possible outcomes:
-
-- Proceed cautiously
-- Verify independently
-- Cancel simulated payment handoff
-
-TrustPay does not directly block real banking transactions.
-
-### 8.6 Trust Recovery
-
-Provides an appeal and review mechanism for incorrectly flagged entities.
-
-Verified feedback can support future risk assessments while preventing unverified reports from automatically determining fraud status.
-
----
-
-## 9. Explainable Risk Engine
-
-The risk engine combines evidence from multiple detection layers.
-
-### Proposed Risk Model
-
-| Risk Component | Proposed Weight |
-|---|---:|
-| Intent Contradictions | 25% |
-| Historical Request Risk | 20% |
-| Scam Journey Relationships | 20% |
-| Payment Escalation | 15% |
-| Suspicious Message Similarity | 10% |
-| Verified Community Evidence | 10% |
-
-### Risk Score Formula
-
-Risk Score = Sum of (Normalized Feature Score × Feature Weight)
-
-Feature scores are normalized between 0 and 100.
-
-### Proposed Risk Classification
-
-| Score | Classification | Recommendation |
+| Requirement | What to evaluate | Implementation |
 |---|---|---|
-| 0–29 | Low Risk | Proceed cautiously |
-| 30–59 | Moderate Risk | Verify independently |
-| 60–79 | High Risk | Avoid proceeding until verified |
-| 80–100 | Critical Risk | Cancel simulated handoff |
+| R1 · Payment request analysis | Compare a familiar payment with a refund that requires a debit. Inspect explanations and missing evidence. | [Detection engines](backend/app/detection_models/runner.py) |
+| R2 · Scam journey detection | Follow a sequence of increasing demands and inspect the linked warnings. | [Journey service](backend/app/services/journey.py) |
+| R3 · Evidence and reporting | Verify an original and an altered copy, inspect the timeline and preview a PDF. | [Protected routes](backend/app/api/routes/lab.py) |
+| R4 · Access and security | Compare owner, other user, administrator and assigned analyst permissions. | [Authentication](backend/app/security/demo.py) |
+| R5 · Multilingual accessibility | Switch languages during a review, preserve entered values and replay the guide. | [Language manager](android/app/src/main/java/com/trustpay/sentinel/LocaleManager.java) |
+| NFR · Reliability and performance | Measure latency, concurrent requests and behavior when the server is unavailable. | [NFR tests](backend/tests/test_nfr.py) |
 
-These weights and thresholds are initial implementation proposals and must be calibrated using synthetic development data.
+### Detection coverage
 
-Missing evidence must not automatically be interpreted as low risk.
-
-Risk scores represent investigative assessments, not definitive proof of fraud.
-
----
-
-## 10. R3 - Evidence and Reporting
-
-### Objective
-
-Generate structured digital evidence and support fraud investigation and reporting.
-
-### Features
-
-- Evidence PDF generation
-- Unique case identification
-- Request details
-- Risk assessment
-- Scam journey graph
-- Related historical requests
-- Detection timestamps
-- SHA-256 evidence integrity verification
-- Community-reported identifiers
-- Investigator dashboard
-- Investigation audit logs
-- Cybercrime reporting assistance
-
-### Evidence Workflow
-
-```mermaid
-flowchart TD
-    A[Suspicious Request] --> B[Create Investigation Case]
-    B --> C[Collect Detection Evidence]
-    C --> D[Generate Evidence PDF]
-    D --> E[Calculate SHA-256 Hash]
-    E --> F[Store Evidence Manifest]
-    F --> G[Investigator Review]
-    G --> H[Complaint Draft]
-    H --> I[Official Reporting Guidance]
-```
-
-### Cybercrime Reporting
-
-- National Cybercrime Helpline: 1930
-- Official Portal: https://cybercrime.gov.in/
-
-The prototype provides structured complaint details and reporting assistance.
-
-Official portal prefill functionality must be verified. If unsupported, a copy-ready complaint draft will be demonstrated and the alternative confirmed with the mentor.
-
-No synthetic complaint will be submitted to the official portal.
-
----
-
-## 11. R4 - Cybersecurity and Data Protection
-
-### Objective
-
-Protect application data, restrict unauthorized access and maintain accountability.
-
-### User Roles
-
-| Role | Permissions |
+| Group | Checks |
 |---|---|
-| User | Analyze requests, view own results and submit reports |
-| Investigator | Review authorized cases and investigate suspicious journeys |
-| Admin | Manage roles, permissions and audit records |
+| Payment context | Intent, contradiction, recipient familiarity and amount anomaly |
+| Messages and links | Scam messages, multilingual text, QR content and URL structure |
+| Identity and activity | Merchant identity, behavioral anomalies and recipient reputation |
+| Supporting evidence | Payment receipts, proof of purpose and voice transcripts |
+| Supplementary engines | Hybrid risk, fraud classification, graph patterns, clustering, account anomalies and analysis history |
 
-### Security Architecture
+These 14 primary and six supplementary engines run where applicable. Journey correlation is evaluated separately as the 21st feature. Missing history or independent confirmation can produce an unknown result. A valid QR format, familiar recipient or consistent receipt cannot establish that a payment is safe.
 
-```mermaid
-flowchart TD
-    A[Client Request] --> B[Authentication]
-    B --> C[JWT Verification]
-    C --> D[Role-Based Authorization]
-    D --> E[Object-Level Authorization]
-    E --> F[Rate Limiting]
-    F --> G[Input Validation]
-    G --> H[Application Logic]
-    H --> I[Parameterized Database Access]
-    I --> J[(SQLite Database)]
-    H --> K[Audit Logging]
+**Interface languages** include English, తెలుగు, हिन्दी, தமிழ், ಕನ್ನಡ and मराठी. The backend analysis contract accepts English, Telugu and Hindi. Tamil, Kannada and Marathi are interface options only. Transcript analysis operates on supplied text. The app does not monitor live calls.
 
-    C -->|Invalid Token| L[401 Unauthorized]
-    D -->|Insufficient Permission| M[403 Forbidden]
-    E -->|Unauthorized Resource| M
-    F -->|Limit Exceeded| N[429 Too Many Requests]
-    G -->|Invalid Input| O[422 Validation Error]
-```
+## Technical Stack
 
-### Cybersecurity Mechanisms
-
-- JWT authentication
-- Role-Based Access Control
-- Object-level authorization
-- bcrypt password hashing
-- HMAC-SHA256 token signature verification
-- API rate limiting
-- Input validation
-- Parameterized SQL queries
-- Sensitive data masking
-- Secure environment variables
-- Audit logging
-- Evidence integrity verification
-- Dependency vulnerability scanning
-- Cross-site scripting prevention
-- Secure error handling
-
-### Free Cybersecurity Tools
-
-| Tool | Purpose |
+| Layer | Technology |
 |---|---|
-| OWASP ZAP | Web application security testing |
-| pip-audit | Python dependency vulnerability scanning |
-| npm audit | JavaScript dependency vulnerability scanning |
-| PyJWT | Token authentication |
-| bcrypt | Password hashing |
-| Pydantic | Input validation |
-| SlowAPI | API rate limiting |
-| hashlib | SHA-256 integrity verification |
-| Python Logging | Security event logging |
-| Pytest and HTTPX | Automated security testing |
+| Android | Native Java, Android SDK 35, Gradle wrapper, Android Keystore, TextToSpeech |
+| API | Python 3.12, FastAPI, Uvicorn, Pydantic Settings |
+| Analysis | scikit-learn, NumPy, SciPy, NetworkX, contextual rules |
+| Persistence | SQLAlchemy, Alembic, SQLite, optional PostgreSQL driver |
+| Security and reporting | Argon2id, JWT, AES-GCM, SHA-256, ReportLab |
+| Testing and packaging | Pytest, HTTPX, Android JVM tests, instrumentation, Docker Compose configuration |
 
-Security testing is restricted to authorized local or test environments.
-
----
-
-## 12. R5 - Multilingual Support and Accessibility
-
-### Supported Languages
-
-- English
-- Telugu
-- Hindi
-
-### Features
-
-- Dynamic language switching
-- Translated risk warnings
-- Voice-based fraud alerts
-- Accessible user interface
-- Responsive mobile layout
-- Regional-language audio fallback
-- Replayable five-step onboarding
-
-### Accessibility Architecture
-
-```mermaid
-flowchart LR
-    A[Risk Engine Output] --> B[Translation Keys]
-    B --> C[i18next]
-    C --> D[English]
-    C --> E[Telugu]
-    C --> F[Hindi]
-    D --> G[Accessible Warning Screen]
-    E --> G
-    F --> G
-    G --> H[Web Speech API]
-    H -->|Voice Unavailable| I[Bundled Audio Fallback]
-```
-
-### Tools
-
-| Tool | Purpose |
-|---|---|
-| i18next | Translation management |
-| react-i18next | Dynamic language switching |
-| Web Speech API | Text-to-speech |
-| HTML Audio | Offline audio fallback |
-| CSS Media Queries | Responsive design |
-| Lighthouse | Accessibility evaluation |
-| Playwright | Automated accessibility flow testing |
-
-### Acceptance Criteria
-
-- All main screens available in three languages.
-- Key alerts read aloud in the selected language.
-- Support for 360px mobile screens without horizontal scrolling.
-- Accessibility score of at least 90 or no critical accessibility issues.
-- Replayable onboarding with no more than five steps.
-
----
-
-## 13. NFR - Non-Functional Requirements
-
-### Performance
-
-- Payment request analysis under 2 seconds.
-- Indexed database queries.
-- Bounded graph traversal.
-- Precomputed text features where appropriate.
-- Model preloading.
-- Background processing for non-critical tasks.
-
-### Automated Testing
-
-- Minimum 60% backend logic coverage.
-- Unit tests.
-- Integration tests.
-- End-to-end browser tests.
-- Security regression tests.
-
-### Deployment
-
-- Docker Compose.
-- Persistent SQLite storage.
-- Reproducible application setup.
-- Environment variable configuration.
-- One-command startup.
-
-### Quality Assurance Architecture
-
-```mermaid
-flowchart TD
-    A[TrustPay Application] --> B[Locust Performance Tests]
-    A --> C[Pytest Unit Tests]
-    A --> D[Playwright E2E Tests]
-    A --> E[Security Tests]
-
-    B --> F[Latency Report]
-    C --> G[Coverage Report]
-    D --> H[Integration Report]
-    E --> I[Security Findings]
-
-    F --> J[Quality Validation]
-    G --> J
-    H --> J
-    I --> J
-
-    J --> K[Docker Compose Deployment]
-    K --> L[Final Demonstration]
-```
-
----
-
-## 14. Technology Stack
-
-### Frontend
-
-| Technology | Purpose |
-|---|---|
-| React | User interface |
-| TypeScript | Type-safe development |
-| Vite | Frontend build system |
-| CSS | Responsive styling |
-| Cytoscape.js | Interactive graph visualization |
-| i18next | Multilingual support |
-
-### Backend
-
-| Technology | Purpose |
-|---|---|
-| Python | Core application logic |
-| FastAPI | REST APIs |
-| Pydantic | Request validation |
-| SQLite | Local database |
-| Uvicorn | ASGI application server |
-| ReportLab | Evidence PDF generation |
-
-### AI and Graph Intelligence
-
-| Technology | Purpose |
-|---|---|
-| NetworkX | Graph analysis |
-| Scikit-learn | Text analysis and evaluation |
-| NumPy | Numerical calculations |
-| Pandas | Synthetic dataset processing |
-
-### Testing and Deployment
-
-| Technology | Purpose |
-|---|---|
-| Pytest | Backend testing |
-| pytest-cov | Code coverage |
-| HTTPX | API integration testing |
-| Playwright | Browser testing |
-| Locust | Performance testing |
-| Lighthouse | Accessibility testing |
-| Docker Compose | Application deployment |
-| GitHub Free | Version control and collaboration |
-
-All selected technologies have free or open-source options.
-
-No paid AI APIs or commercial fraud intelligence subscriptions are required.
-
----
-
-## 15. Proposed Database Design
-
-| Table | Purpose |
-|---|---|
-| users | User accounts and roles |
-| payment_requests | Synthetic payment request records |
-| risk_assessments | Risk scores and explanations |
-| graph_nodes | Scam journey entities |
-| graph_edges | Relationships between entities |
-| community_reports | Submitted suspicious activity reports |
-| investigation_cases | Investigation records |
-| evidence_files | Evidence metadata and integrity hashes |
-| audit_logs | Security and investigation actions |
-| appeals | Trust recovery requests |
-| user_preferences | Language and onboarding preferences |
-
----
-
-## 16. Proposed API Endpoints
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | /api/auth/register | User registration |
-| POST | /api/auth/login | Authentication |
-| GET | /api/auth/me | Current user information |
-| POST | /api/analyze | Analyze payment request |
-| GET | /api/requests/history | Authorized request history |
-| GET | /api/journeys/{id} | Scam journey details |
-| GET | /api/journeys/{id}/graph | Relationship graph |
-| POST | /api/reports | Submit community report |
-| GET | /api/reports | Authorized report listing |
-| POST | /api/cases | Create investigation case |
-| GET | /api/cases/{id} | Authorized case details |
-| GET | /api/cases/{id}/evidence | Export evidence PDF |
-| POST | /api/appeals | Submit trust recovery appeal |
-| GET | /api/admin/audit-logs | Admin audit records |
-| GET | /api/health | Application health check |
-
-Endpoint names are proposed integration contracts and must match the final implementation.
-
----
-
-## 17. Proposed Project Structure
+## Project Structure
 
 ```text
-TrustPay-Sentinel-AI/
-|
-|-- frontend/
-|   |-- src/
-|   |   |-- components/
-|   |   |-- pages/
-|   |   |-- services/
-|   |   |-- hooks/
-|   |   |-- locales/
-|   |   |-- graphs/
-|   |   |-- accessibility/
-|   |   `-- App.tsx
-|   |-- public/
-|   |   `-- audio/
-|   |-- package.json
-|   `-- Dockerfile
-|
-|-- backend/
-|   |-- app/
-|   |   |-- api/
-|   |   |-- auth/
-|   |   |-- models/
-|   |   |-- schemas/
-|   |   |-- services/
-|   |   |-- intelligence/
-|   |   |   |-- request_analysis.py
-|   |   |   |-- graph_engine.py
-|   |   |   |-- intent_engine.py
-|   |   |   |-- escalation.py
-|   |   |   `-- risk_engine.py
-|   |   |-- innovations/
-|   |   |   |-- ptin.py
-|   |   |   |-- fce.py
-|   |   |   |-- trust_radar.py
-|   |   |   `-- proof_of_purpose.py
-|   |   |-- security/
-|   |   |-- evidence/
-|   |   |-- database/
-|   |   `-- main.py
-|   |-- tests/
-|   |-- requirements.txt
-|   `-- Dockerfile
-|
-|-- datasets/
-|   |-- development/
-|   `-- evaluation/
-|
-|-- evaluation/
-|-- performance/
-|   `-- locustfile.py
-|-- e2e/
-|-- test-reports/
-|-- docs/
-|   |-- architecture/
-|   `-- requirements/
-|
-|-- docker-compose.yml
-|-- .env.example
-|-- .gitignore
-`-- README.md
+.
+├── android/
+│   └── app/src/
+│       ├── main/                   Android client and localized resources
+│       ├── test/                   JVM tests
+│       └── androidTest/            Emulator and device checks
+├── backend/
+│   ├── app/
+│   │   ├── api/                    Routes
+│   │   ├── processing/             Normalization and feature extraction
+│   │   ├── detection_models/       Detection and risk scoring
+│   │   ├── database/               Persistence
+│   │   ├── security/               Authentication and authorization
+│   │   └── services/               Journey and evidence handling
+│   ├── alembic/                    Schema migrations
+│   ├── tests/                      Fixtures, regression tests and evaluation
+│   ├── demo.ps1                    Disposable local workspace
+│   ├── requirements.txt            Pinned Python dependencies
+│   └── Dockerfile
+├── docker-compose.yml
+├── VALIDATION_RESULTS.json         Per-scenario outcomes
+└── R5_NFR_RESULTS.md               Evaluation methodology and scorecards
 ```
 
----
+## Installation & Prerequisites
 
-## 18. Installation and Setup
+Use Windows PowerShell with Python 3.12, JDK 21, Android SDK Platform 35 and Android SDK Platform-Tools. Start one emulator or connect one authorized USB debugging device running Android 7.0 or later. The tested emulator used API 35. Internet access is needed for the initial dependency downloads.
 
-### Prerequisites
+## Quick Start
 
-- Python 3.10+
-- Node.js 20 or compatible supported LTS version
-- Git
-- Docker Engine or eligible free Docker Desktop installation
-- Docker Compose
+### 1. Open the project and install dependencies
 
-### Clone the Repository
+Extract the submitted code archive or open the repository checkout. Start PowerShell in the directory containing both `backend` and `android`.
 
-Replace the repository URL with the actual GitHub repository URL.
-
-```bash
-git clone <YOUR_REPOSITORY_URL>
-cd TrustPay-Sentinel-AI
+```powershell
+py -3.12 -m venv backend\.venv
+$py = ".\backend\.venv\Scripts\python.exe"
+& $py -m pip install -r backend\requirements.txt
+& $py -m pip check
 ```
 
-### Environment Configuration
+### 2. Start the protected backend
 
-Create a local `.env` file using `.env.example`.
-
-```env
-APP_ENV=development
-DATABASE_URL=sqlite:///./trustpay.db
-JWT_SECRET=REPLACE_WITH_A_RANDOM_SECRET
-JWT_ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=30
-RATE_LIMIT=30/minute
-DEMO_MODE=true
+```powershell
+.\backend\demo.ps1
 ```
 
-Generate a random secret before starting the application.
+Keep this terminal open and private. The script creates a fresh temporary SQLite database, applies migrations, generates independent keys, creates disposable accounts and starts Uvicorn on `127.0.0.1:8000`. Use the generated credentials displayed in that terminal. Restarting the script creates a new workspace.
 
-```bash
-python -c "import secrets; print(secrets.token_hex(32))"
+### 3. Verify the service
+
+Open a second PowerShell terminal at the repository root.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/api/health
+Invoke-RestMethod http://127.0.0.1:8000/api/ready
 ```
 
-Never commit the actual `.env` file or application secrets.
+The first endpoint should return `healthy`. The second checks the database connection and migration state. Explore the running API in [Swagger UI](http://127.0.0.1:8000/docs).
 
-### One-Command Setup
+### 4. Build, install and connect Android
 
-```bash
-docker compose up --build
+Set `JAVA_HOME` to your JDK 21 installation. Adjust the SDK path if your installation uses another location.
+
+```powershell
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
+& $adb devices
+Push-Location android
+.\gradlew.bat :app:assembleDebug
+Pop-Location
+& $adb install -r .\android\app\build\outputs\apk\debug\app-debug.apk
+& $adb reverse tcp:8000 tcp:8000
 ```
 
-Proposed local application URLs:
+Confirm that exactly one device is listed as `device`. The protected workspace uses `127.0.0.1:8000` through ADB reverse. For the configurable standard emulator client, the Android emulator host address is `http://10.0.2.2:8000`.
 
-- Frontend: http://localhost:5173
-- Backend: http://localhost:8000
-- API Documentation: http://localhost:8000/docs
+Open **TrustPay Sentinel AI → Protected demo workspace**. Sign in using the generated owner account. Use the ordinary on-device mode for local rule checks without the server.
 
-### Manual Backend Setup
+### 5. Shut down
 
-```bash
-cd backend
+Stop Uvicorn with **Ctrl+C** in the first terminal. Remove the forwarding rule in the second terminal.
 
-python -m venv venv
+```powershell
+& $adb reverse --remove tcp:8000
 ```
 
-Windows:
+## Environment Variables
 
-```bash
-venv\Scripts\activate
-```
+The quick-start script sets the values required for the local protected workflow. For manual configuration, consult [backend/.env.example](backend/.env.example). Keep local secrets out of source control and screenshots.
 
-Linux or macOS:
-
-```bash
-source venv/bin/activate
-```
-
-Install dependencies and start the backend:
-
-```bash
-pip install -r requirements.txt
-
-uvicorn app.main:app --reload
-```
-
-### Manual Frontend Setup
-
-Open another terminal:
-
-```bash
-cd frontend
-
-npm install
-
-npm run dev
-```
-
-The final repository must include the actual Dockerfiles, dependency manifests, database initialization and synthetic dataset setup.
-
----
-
-## 19. Testing
-
-### Backend Unit Tests
-
-Run from the backend directory:
-
-```bash
-pytest tests/ -v
-```
-
-### Code Coverage
-
-```bash
-pytest tests/ --cov=app --cov-report=term-missing --cov-report=html --cov-fail-under=60
-```
-
-### End-to-End Testing
-
-Run from the directory containing the Playwright configuration:
-
-```bash
-npx playwright install chromium
-
-npx playwright test
-
-npx playwright show-report
-```
-
-### Performance Testing
-
-Run from the repository root:
-
-```bash
-locust -f performance/locustfile.py --host=http://localhost:8000
-```
-
-Locust Dashboard:
-
-http://localhost:8089
-
-### Security Testing
-
-```bash
-pip-audit
-```
-
-From the frontend directory:
-
-```bash
-npm audit
-```
-
-OWASP ZAP can be used to scan the authorized local application.
-
----
-
-## 20. Evaluation Metrics
-
-### Precision
-
-Precision = TP / (TP + FP)
-
-### Recall
-
-Recall = TP / (TP + FN)
-
-### F1 Score
-
-F1 = 2 × (Precision × Recall) / (Precision + Recall)
-
-### Code Coverage
-
-Coverage = Executed Statements / Total Executable Statements × 100
-
-### Evaluation Targets
-
-| Metric | Official Target | Actual Result |
-|---|---|---|
-| Synthetic Scam Journeys | 50 | Pending |
-| Synthetic Normal Journeys | 50 | Pending |
-| Precision | >=80% | Pending |
-| Recall | >=80% | Pending |
-| Analysis Time | <2 seconds | Pending |
-| Backend Coverage | >=60% | Pending |
-| Integration or E2E Tests | At least 1 | Pending |
-| Accessibility | >=90 or no critical issues | Pending |
-| Mobile Screen Support | 360px | Pending |
-| Setup Commands | 1 | Pending |
-
-Actual results will be updated after testing the completed application.
-
----
-
-## 21. Team Responsibilities
-
-| Member | Primary Responsibility |
+| Variable | Purpose |
 |---|---|
-| Member 1 | Frontend, user experience and graph visualization |
-| Member 2 | Backend APIs, database and integration |
-| Member 3 | R1 request analysis and intent verification |
-| Member 4 | R2 graph intelligence and evaluation |
-| Member 5 | R3 evidence generation and R4 cybersecurity |
-| Member 6 | R5 accessibility, NFR testing and deployment |
+| `ENVIRONMENT` | Defaults to `production`. The protected development workspace requires `development`. |
+| `DATABASE_URL` | SQLAlchemy connection string. The quick start creates a temporary SQLite database. |
+| `PROTOTYPE_ASSESSMENT` | Enables the prototype assessment path in the local script. |
+| `TRUSTPAY_LAB` | Set to `1` only for the protected development workspace. |
+| `LAB_SIGN`, `LAB_SEAL` | Separate random 32-byte keys encoded as hexadecimal for JWT signing and record encryption. |
+| `RECIPIENT_HMAC_KEY` | Secret used to derive recipient references. Keep stable for persistent data. |
+| `ANALYSIS_IDEMPOTENCY_KEY` | Independent secret for request deduplication. Required by Compose. |
+| `CORS_ORIGINS` | JSON list of explicitly allowed origins. Defaults to an empty list. |
+| `LOG_LEVEL`, `DATABASE_ECHO` | Logging controls. Keep database echo disabled. |
+| `LOGIN_PER_MINUTE`, `ANALYSIS_PER_MINUTE`, `LAB_PER_MINUTE` | Per-process request limits. Defaults are 12, 90 and 120. |
 
-All members contribute to integration, testing, documentation and final demonstration.
+### Optional Docker setup
 
----
+The Compose configuration starts the backend only. Its runtime was **not verified** during evaluation. Stop any local server using port 8000 first. Supply distinct persistent keys through the environment or an untracked root `.env` file. Generate a new value separately for each required key in a private terminal.
 
-## 22. Implementation Timeline
+```powershell
+py -3.12 -c "import secrets; print(secrets.token_hex(32))"
+```
 
-| Checkpoint | Deadline | Deliverables |
+Set `RECIPIENT_HMAC_KEY` and `ANALYSIS_IDEMPOTENCY_KEY` before running these commands from the repository root.
+
+```powershell
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+docker compose logs --tail=50 backend
+Invoke-RestMethod http://127.0.0.1:8000/api/ready
+```
+
+Use `docker compose down` to stop the service and retain the database volume. The default container profile leaves development login disabled. Use the PowerShell quick start for the authenticated walkthrough.
+
+## Operation Guide
+
+| Step | Action | What to look for |
 |---|---|---|
-| MC-1 | Dec 18, 10:00 PM | Architecture, design and task allocation |
-| MC-2 | Dec 19, 11:00 AM | R1 and R2 working demonstration |
-| MC-3 | Dec 19, 9:00 PM | R3 and R4 working; R1 and R2 complete |
-| MC-4 | Dec 20, 11:00 AM | Complete application and final validation |
+| 1 | Sign in as the generated `alice` account. Choose **Weekly friend payment**. | Inspect the score, reasons and available history. |
+| 2 | Return to the dashboard and select **Start refund journey**. Add the ₹10, ₹2,000 and ₹5,000 events in order. | Review the change in payment direction, linked events and intervention advice. |
+| 3 | Open **Evidence vault** and select **Verify and test altered copy**. | The original should match and the altered copy should fail verification. |
+| 4 | Open **Incident reports → Generate PDF → View PDF**. | Inspect the timeline and draft. Nothing is submitted automatically. |
+| 5 | Log out and sign in as `bob`. Then use `admin` to assign the case to `analyst`. | Another user cannot see the owner's case. The assigned analyst can inspect it. |
+| 6 | Switch to Telugu or Hindi during a payment review. Try **Read warning aloud** and **Replay onboarding**. | Check that the entered UPI ID stays unchanged. Speech requires an installed voice pack. |
 
-Each team member must make at least one GitHub commit before every Mentor Connect.
+## Testing and Validation
 
----
+Run each block from the repository root after installing dependencies. Use synthetic inputs only.
 
-## 23. GitHub Collaboration
+### Backend regression and NFR checks
 
-### Suggested Branches
-
-```text
-main
-develop
-feature/r1-request-analysis
-feature/r2-scam-journey
-feature/r3-evidence-reporting
-feature/r4-cybersecurity
-feature/r5-accessibility
-feature/nfr-testing
+```powershell
+Push-Location backend
+.\.venv\Scripts\python.exe -m pytest -q --ignore=tests/test_feature_validation.py --ignore=tests/test_e2e.py
+Pop-Location
 ```
 
-### Commit Convention
+### Android JVM and emulator tests
 
-```text
-feat: implement payment request analysis
-feat: add scam journey graph
-fix: resolve authorization issue
-test: add risk engine unit tests
-docs: update architecture documentation
-security: implement API rate limiting
+```powershell
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+Push-Location android
+.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+& $adb install -r app/build/outputs/apk/debug/app-debug.apk
+& $adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+Pop-Location
+$runner = "com.trustpay.sentinel.test/com.trustpay.sentinel.IntegrationChecks"
+& $adb shell am instrument -w -e mode locales $runner
+& $adb shell am instrument -w -e mode r5 $runner | Set-Content -Encoding utf8 ..\r5.log
 ```
 
-### Final Submission Tag
+### Full synthetic evaluation
 
-After completing and validating the application:
+Run in a disposable copy if you need to preserve the submitted results. The runner rewrites the JSON and Markdown reports. It imports the Android R5 evidence from `r5.log` in the parent of the repository. Missing device evidence produces blocked R5 rows. Use fresh logs from the matching build.
 
-```bash
-git tag -a phase2-final -m "HackWithAditya Phase 2 Final"
-
-git push origin phase2-final
+```powershell
+Push-Location backend
+.\.venv\Scripts\python.exe -m tests.run_validation
+Pop-Location
 ```
 
----
+To inspect prediction disagreements directly, run `.\.venv\Scripts\python.exe -m pytest -q tests/test_feature_validation.py tests/test_e2e.py` from the backend directory. The evaluation includes known disagreements and abstentions.
 
-## 24. Three-Minute Demonstration Plan
+## Measured Results
 
-| Duration | Demonstration |
+| Check | Recorded outcome |
 |---|---|
-| 0–20 sec | Problem statement and TrustPay solution |
-| 20–50 sec | Payment request analysis |
-| 50–85 sec | Scam journey graph and innovations |
-| 85–110 sec | Detection metrics and performance |
-| 110–135 sec | Evidence PDF and reporting |
-| 135–155 sec | RBAC, rate limiting and audit logs |
-| 155–180 sec | Telugu voice warning and final conclusion |
+| Backend regression and NFR suite | 413 passed, one deprecation warning |
+| Android JVM suite | 44 passed |
+| Android emulator | API 35, protected workflow, offline fallback and language switching at 360 dp exercised |
+| 2,500 scheduled scenarios | 2,020 passed · 232 failed · 248 unknown |
+| Integrated API workflows | 100 completed · 87 correct decisions |
+| Classification counts | 50 true positives · 13 false positives · 37 true negatives · 0 false negatives |
+| Synthetic precision | **79.37%** against an 85% target |
+| Recall / F1 / accuracy | 100% / 88.50% / 87.00% |
+| Backend payment latency | 150.35 ms p95 across 100 in-process requests |
+| Connected Android payment | 1,779.42 ms for one observation. Device p95 remains unverified. |
 
----
+The evaluation includes 2,100 feature scenarios, 100 integrated payments and 300 functional checks across R3–R5. The integrated set contains 50 scam and 50 normal cases. High and critical decisions count as positive. The 13 false alarms are the main reason precision missed the target. These results describe a synthetic benchmark and cannot establish real-world fraud detection accuracy.
 
-## 25. Final Submission Checklist
+[Detailed scorecards](R5_NFR_RESULTS.md) · [Per-case results](VALIDATION_RESULTS.json) · [Frozen fixtures](backend/tests/fixtures/validation_cases.json)
 
-- [ ] R1 payment request analysis completed
-- [ ] R2 scam journey detection completed
-- [ ] R3 evidence and reporting completed
-- [ ] R4 cybersecurity controls completed
-- [ ] R5 multilingual accessibility completed
-- [ ] NFR performance requirements verified
-- [ ] Minimum 80% precision achieved
-- [ ] Minimum 80% recall achieved
-- [ ] Minimum 60% backend coverage achieved
-- [ ] Analysis completed under 2 seconds
-- [ ] End-to-end test passed
-- [ ] Docker Compose startup verified
-- [ ] Architecture diagrams included
-- [ ] Test evidence included
-- [ ] Three-minute demonstration video completed
-- [ ] All team member commits verified
-- [ ] Repository tagged phase2-final
+## Security and Evidence Integrity
 
----
+- The protected workspace uses Argon2id password hashes, short-lived JWTs, role checks and owner-scoped access.
+- AES-GCM protects stored evidence. SHA-256 verification detects changes to the stored bytes. It cannot prove that the original claim was truthful.
+- Use fictional details only. Never enter a real PIN, password, OTP or bank record. Exported PDFs and copied drafts leave the protected workspace.
+- The official R5 web experience, accessibility scanner, speech playback across all voice packs, physical-device performance and Docker startup remain unverified. The submitted interface is native Android.
+- The prototype provides investigation support. It does not authorize transactions or provide a guarantee of safety.
 
-## 26. Privacy, Ethics and Project Limitations
 
-TrustPay Sentinel AI is a hackathon cybersecurity research prototype.
-
-- Only fictional and synthetic payment data are used.
-- No real financial transactions are performed.
-- No UPI PINs, OTPs or banking credentials are collected.
-- No unauthorized banking or payment-provider APIs are accessed.
-- Device identifiers are synthetic or explicitly available through authorized application context.
-- The system does not claim access to private bank transaction histories.
-- Risk scores are advisory and do not establish criminal activity.
-- Community reports require verification.
-- Users must independently verify suspicious payment requests.
-- No synthetic reports are submitted to government reporting systems.
-- Production deployment would require additional security, privacy, regulatory and payment-provider approvals.
-
----
-
-## 27. Future Scope
-
-- Authorized UPI payment-provider integrations
-- Privacy-preserving cross-platform fraud intelligence
-- Advanced behavioral graph analytics
-- Multilingual social engineering detection
-- Merchant payment verification
-- Authorized threat intelligence sharing
-- Privacy-preserving federated learning
-- Real-time scam journey interruption through approved integrations
-
-These features are future research directions and are outside the mandatory Phase-2 implementation scope.
-
----
-
-## 28. Official References
-
-- HackWithAditya 2026 Phase-2 Requirements Document — HWA26-XDS4
-- HackWithAditya 2026 Software and Hardware Requirements — HWA26-XDS4
-- National Cybercrime Reporting Portal: https://cybercrime.gov.in/
-- FastAPI: https://fastapi.tiangolo.com/
-- NetworkX: https://networkx.org/
-- Scikit-learn: https://scikit-learn.org/
-- OWASP: https://owasp.org/
-- Playwright: https://playwright.dev/
-- Docker: https://docs.docker.com/
-
----
-
-## 29. Project Status
-
-Phase-2 hackathon development.
-
-The architecture, API contracts, risk thresholds and implementation plans in this README represent the proposed system design.
-
-Implemented functionality and measured evaluation results will be updated as development progresses.
-
----
-
-## Team Visionaries
-
-### TrustPay Sentinel AI
-
-**From Transaction-Level Detection to Scam Journey Intelligence.**
-
-**Investigate Before You Pay.**
