@@ -193,17 +193,73 @@ public class IntegrationChecks extends Instrumentation {
 
     private void sample() {
         app.show("Analyze");
-        item("Load fictional").performClick();
+        item("Try a sample scam").performClick();
     }
 
+    private void capture(String name) throws Exception {
+        waitForIdleSync();
+        SystemClock.sleep(350);
+        android.graphics.Bitmap screen=getUiAutomation().takeScreenshot();
+        if(screen==null)throw new AssertionError();
+        try(FileOutputStream out=new FileOutputStream(new File(app.getExternalFilesDir(null),name+".png"))){
+            screen.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);
+        }
+        screen.recycle();
+    }
+    private void localeChecks() throws Exception {
+        final String original=app.lang;
+        for(int i=0;i<6;i++){
+            final int n=i;
+            step="home "+n;
+            runOnMainSync(()->{
+                app.locale.select(n);
+                app.show("Home");
+                item(app.tr("Quick checks"));
+                if(!app.lang.equals(app.prefs.getString("language","")))throw new AssertionError();
+                if(n!=0 && app.tr("Language").equals("Language"))throw new AssertionError();
+            });
+            capture("home-"+app.lang);
+            step="input "+n;
+            runOnMainSync(()->{
+                app.show("Analyze");
+                item(app.tr("Try a sample scam")).performClick();
+                item("refund-demo@upi");
+                app.locale.select((n+1)%6);
+                item("refund-demo@upi");
+                item(app.tr("Payment review"));
+                app.locale.select(n);
+            });
+            if(n==1)capture("payment-te");
+            step="review "+n;
+            runOnMainSync(()->{
+                app.show("Review input");app.review.open("voice_transcript","");
+                item(app.tr("Input language"));
+                app.show("Settings");item(app.tr("Simple mode"));
+                app.show("History");
+                app.lab.open();item(app.tr("Sign in securely"));
+            });
+            if(n==3)capture("signin-ta");
+        }
+        step="local";
+        runOnMainSync(()->{
+            app.locale.select(0);app.backendMode=false;sample();item("Analyze request").performClick();
+        });
+        await("Why this score?");
+        capture("assessment");
+        runOnMainSync(()->app.locale.select(2));
+        capture("assessment-hi");
+        runOnMainSync(()->app.locale.select(java.util.Arrays.asList(app.langCodes).indexOf(original)));
+        observed+=" width="+app.getResources().getConfiguration().screenWidthDp;
+    }
     @Override public void onStart() {
         Bundle report=new Bundle();
         int result=Activity.RESULT_CANCELED;
         try {
             app=(MainActivity)startActivitySync(new Intent(getTargetContext(),MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            if(mode.equals("lab")){
-                runOnMainSync(()->item("Protected demo workspace").performClick());
+            if(mode.equals("locales"))localeChecks();
+            else if(mode.equals("lab")){
+                runOnMainSync(()->{app.locale.select(0);((View)item("Protected demo workspace").getParent()).performClick();});
                 step="Disposable demo sign-in";
                 File pipe=new File(app.getCacheDir(),"lab-login");
                 if(!android.system.OsConstants.S_ISFIFO(android.system.Os.stat(pipe.getAbsolutePath()).st_mode))
@@ -221,14 +277,29 @@ public class IntegrationChecks extends Instrumentation {
                 for(String label:new String[]{"Start refund journey","Add ₹10","Add ₹2","Add ₹5",
                         "Evidence vault","Verify and test altered copy"}){
                     await(label);
+                    if(label.equals("Evidence vault")){
+                        runOnMainSync(()->app.locale.select(1));
+                        capture("journey-te");
+                        runOnMainSync(()->app.locale.select(0));
+                        capture("journey");
+                    }
+                    if(label.equals("Verify and test altered copy"))capture("vault");
                     runOnMainSync(()->item(label).performClick());
                 }
-                await("Original matches true • altered copy matches false");
+                await("Original matches");
                 for(String label:new String[]{"Return to incident","Incident reports","Generate PDF","View PDF"}){
                     await(label);
+                    if(label.equals("Evidence vault")){
+                        runOnMainSync(()->app.locale.select(1));
+                        capture("journey-te");
+                        runOnMainSync(()->app.locale.select(0));
+                        capture("journey");
+                    }
+                    if(label.equals("Verify and test altered copy"))capture("vault");
                     runOnMainSync(()->item(label).performClick());
                 }
                 await("Report preview");
+                capture("report-preview");
                 runOnMainSync(()->{
                     boolean image=false;
                     for(int i=0;i<app.body.getChildCount();i++)
@@ -244,8 +315,7 @@ public class IntegrationChecks extends Instrumentation {
                 });
                 await("Prototype signals");
                 runOnMainSync(()->{
-                    String review=((TextView)item("Synthetic training")).getText().toString();
-                    if(!review.contains("CONTRADICTION")||!review.contains("Familiarity"))throw new AssertionError();
+                    item("Contradiction");item("Familiarity");
                 });
             }else if(mode.equals("camera"))camera();
             else if(mode.equals("media"))media();

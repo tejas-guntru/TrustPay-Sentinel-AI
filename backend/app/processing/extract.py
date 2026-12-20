@@ -198,7 +198,8 @@ def text_features(raw, warnings):
             warnings.append("INVALID_RECIPIENT")
     for name,pattern in PHRASES.items():
         spans = [f"{m.start()}-{m.end()}" for m in re.finditer(
-            "|".join(r"\b"+p+r"\b" if p.isascii() else p for p in pattern.split("|")), text,re.I)]
+            "|".join(r"\b"+p+r"\b" if p.isascii() else p for p in pattern.split("|")), text,re.I)
+            if name != "urgency" or not re.search(r"(?i)\b(?:not|never|no)\s+$",text[:m.start()])]
         data[name+"_count"] = len(spans)
         data[name+"_spans"] = spans
     for field,label in {"organization":"organization|company|organisation","sender":"from|sender",

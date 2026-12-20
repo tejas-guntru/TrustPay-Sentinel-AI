@@ -40,7 +40,78 @@ def history(db=Depends(authenticated)):
                      for s in db.scalars(q.limit(50))]}
 
 
+@router.get("/community")
+def community(db=Depends(authenticated)):
+    """Only aggregate built-in demonstrations. Never publish submitted payment details."""
+    from collections import Counter, defaultdict
+    reports = Counter()
+    claims = defaultdict(lambda: defaultdict(set))
+    seen = set()
+    query = (select(FraudReport).join(Case, Case.id==FraudReport.analysis_session_id)
+             .where(Case.session_type=="lab").order_by(FraudReport.created_at.desc()).limit(100))
+    for report in db.scalars(query):
+        if report.analysis_session_id in seen:
+            continue
+        seen.add(report.analysis_session_id)
+        rows = db.scalars(select(Evidence).filter_by(analysis_session_id=report.analysis_session_id))
+        for e in rows:
+            if str(e.id) not in report.evidence_references:
+                continue
+            item = verify(db,e)
+            if not item or item.get("provenance")!="synthetic":
+                continue
+            reports[item["scenario"]] += 1
+            if item.get("ref") and item["intent"] in ("receive","pay","send"):
+                direction = "receive" if item["intent"]=="receive" else "send"
+                claims[item["ref"]][direction].add(report.user_id)
+    conflicts=sum(any(a!=b for a in v["send"] for b in v["receive"]) for v in claims.values())
+    log(db,"community_viewed")
+    return dict(scope="Synthetic reports only",conflicts=conflicts,
+                basis="Opposite declared directions from distinct reporters for a shared recipient",
+                reports=[dict(sample=k,count=v) for k,v in reports.most_common()])
+
+
+class Invoice(Body):
+    reference: UUID
+    purpose: Literal["synthetic training invoice"]
+    amount_minor_units: int = Field(strict=True,ge=1,le=100000000)
+    currency: Literal["INR"]
+
+
+class SignedInvoice(Body):
+    invoice: Invoice
+    signature: str = Field(pattern="^[0-9a-f]{128}$")
+
+
+def invoice_bytes(invoice):
+    return b"trustpay-demo-invoice-v1:"+invoice.model_dump_json().encode()
+
+
+@router.post("/invoices")
+def issue_invoice(db=Depends(authenticated)):
+    require(db,"user")
+    invoice=Invoice(reference=uuid4(),purpose="synthetic training invoice",amount_minor_units=15050,currency="INR")
+    key=db.info["state"].demo_issuer
+    log(db,"synthetic_invoice_issued",invoice.reference)
+    return SignedInvoice(invoice=invoice,signature=key.sign(invoice_bytes(invoice)).hex())
+
+
+@router.post("/invoices/verify")
+def verify_invoice(body:SignedInvoice,db=Depends(authenticated)):
+    from cryptography.exceptions import InvalidSignature
+    require(db,"user")
+    try:
+        db.info["state"].demo_issuer.public_key().verify(
+            bytes.fromhex(body.signature),invoice_bytes(body.invoice))
+        valid=True
+    except InvalidSignature:
+        valid=False
+    log(db,"synthetic_invoice_checked",body.invoice.reference)
+    return {"valid":valid,"scope":"Synthetic issuer for this server session only"}
+
+
 class Submission(Body):
+    device: Literal["sample-A","sample-B"] | None = None
     sample: str=Field(default="reviewed",max_length=24)
     envelope: InputEnvelope|None=None
     case: UUID|None=None
@@ -56,9 +127,11 @@ def analyze(body:Submission,db=Depends(authenticated)):
         db.add(s)
         db.flush()
         log(db,"analysis_created",s.id)
+    if body.envelope and body.device:
+        raise HTTPException(422)
     if body.envelope:
         return append(db,s,"reviewed",process(body.envelope))
-    return append(db,s,body.sample)
+    return append(db,s,body.sample,device=body.device)
 
 
 @router.get("/cases/{id}")

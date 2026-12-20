@@ -23,6 +23,8 @@ def assess(f, x):
     rules={}
     if x.get("contradiction") and x.get("debit"):
         rules["incompatible payment direction"]=92
+    if x.get("amount_conflict"):
+        rules["declared and requested amounts differ"]=78
     if x.get("credentials"):
         rules["credential disclosure requested"]=90
     if x.get("confirmation"):
@@ -72,6 +74,9 @@ def enrich(f,x,prior,text):
         m=prior.get(key)
         if m and m.risk_score is not None and m.classification!="SYSTEM_ANOMALY":
             x[name]=m.risk_score/100
+    amount=f.get("amount_minor_units")
+    x["amount_conflict"]=bool(f.get("amount_mismatch") or (amount and any(
+        f.get(k) is not None and f[k]!=amount for k in ("expected_amount_minor_units","instruction_amount"))))
     labels={k:m.classification for k,m in prior.items()}
     x["spike"]=bool(prior.get("3.4") and prior["3.4"].observations.get("spike"))
     fam=prior.get("3.3")

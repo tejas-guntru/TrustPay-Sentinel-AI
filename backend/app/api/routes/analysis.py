@@ -64,11 +64,12 @@ def inline(model):
 
 @router.post(
     "/api/analyze", status_code=501, response_model=AnalysisResponse | Unavailable,
-    description="Normalizes reviewed inputs and prepares features. Development only: X-TrustPay-Review 3 enables partial model outputs. No persistence. Versions 0.1 and 1.0.",
+    description="Normalizes reviewed inputs and prepares features. Development headers X-TrustPay-Review 3 and 4 select signals and provisional assessment respectively. No persistence. Versions 0.1 and 1.0.",
     openapi_extra={"requestBody":{"required":True,"content":{"application/json":{
         "schema":{"oneOf":[inline(AnalysisRequest),inline(InputEnvelope)]}
     }}}},
-    responses={code:{"model":ApiError} for code in (400,409,413,415,422,500,503,504)},
+    responses={200: {"description":"Provisional assessment or model review"},
+               **{code:{"model":ApiError} for code in (400,409,413,415,422,429,500,503,504)}},
 )
 async def analyze(request: Request):
     ctx = ExecutionContext(UUID(request.state.request_id), request.app.state.analysis_timeout)
@@ -97,7 +98,7 @@ async def execute(request, ctx):
             raise ValidationException(Code.REQUEST_TOO_LARGE)
         body.extend(chunk)
     try:
-        data = json.loads(body.decode("utf-8"), parse_float=Decimal, object_pairs_hook=unique_keys,
+        data = json.loads(body.decode("utf-8"), parse_float=lambda v: Decimal(v) if "e" not in v.lower() else reject_constant(v), object_pairs_hook=unique_keys,
                           parse_constant=reject_constant)
         bounded(data)
     except (ValueError, RecursionError, InvalidOperation):
@@ -122,7 +123,7 @@ async def execute(request, ctx):
         if "amount_minor_units" in fields:
             raise ValidationException(Code.INVALID_AMOUNT, field="payload.amount_minor_units", issue="OUT_OF_RANGE") from None
         if {"upi_id", "identifier"} & fields:
-            raise ValidationException(Code.INVALID_UPI_ID, field="payload.upi_id") from None
+            raise ValidationException(Code.INVALID_UPI_ID, field="payload.identifier" if "identifier" in fields else "payload.upi_id") from None
         raise ValidationException(field="payload") from None
     ctx.bind(envelope, version)
     ctx.transition(State.PROCESSING)
@@ -136,7 +137,11 @@ async def execute(request, ctx):
     except ValueError:
         raise ValidationException(field="payload") from None
     ctx.checkpoint()
-    if version=="1.0" and request.app.state.environment=="development" and request.headers.get("X-TrustPay-Review")=="3":
+    protocol = request.headers.get("X-TrustPay-Review")
+    development = request.app.state.environment == "development"
+    assess = (request.app.state.prototype_assessment and protocol in (None, "4")) or (
+        development and protocol == "4")
+    if version=="1.0" and (assess or (development and protocol=="3")):
         from anyio import to_thread
         from starlette.responses import JSONResponse
         from app.detection_models.runner import Review, run
@@ -147,7 +152,20 @@ async def execute(request, ctx):
         response=Review(request_id=str(ctx.request_id),client_request_id=ctx.client_request_id,
                         model_outputs=outputs,processing_time_ms=ctx.duration_ms)
         ctx.transition(State.PARTIAL)
-        return JSONResponse(response.model_dump(mode="json"))
+        data = response.model_dump(mode="json")
+        if assess:
+            risk = next(m for m in outputs if m.model_id == "risk")
+            data.update(schema_version="4-review", warnings=["SYNTHETIC_BASELINES"])
+            if risk.risk_score is not None:
+                data["assessment"] = dict(score=risk.risk_score, level=risk.classification,
+                    provisional=True, action="pause_and_verify" if risk.risk_score>50 else "verify_independently")
+            else:
+                data["warnings"].append("INSUFFICIENT_EVIDENCE")
+            # Return only protocol fields rendered by the client, never raw observations.
+            data["model_outputs"] = [{k:m[k] for k in (
+                "model_id","execution_status","classification","risk_score","reason_codes")}
+                for m in data["model_outputs"]]
+        return JSONResponse(data, headers={"Cache-Control":"no-store"})
     ctx.transition(State.ANALYSIS_UNAVAILABLE)
     request.state.error_code = ctx.failure_code
     request.state.component = "analysis"

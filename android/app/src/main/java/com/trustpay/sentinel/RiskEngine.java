@@ -8,14 +8,23 @@ import java.util.UUID;
 /** Illustrative offline rules, not a calibrated fraud detector. */
 final class RiskEngine {
     static JSONObject analyze(String upi, java.math.BigDecimal amount, String note, String intent, String context) throws Exception {
+        return analyze(upi,amount,note,intent,context,"unknown","unknown");
+    }
+    static JSONObject analyze(String upi, java.math.BigDecimal amount, String note, String intent, String context,
+                              String purpose, String action) throws Exception {
         long start = System.nanoTime();
         String text = (note + " " + context).toLowerCase(Locale.ROOT);
         int score = 0;
         JSONArray reasons = new JSONArray(), codes = new JSONArray();
-        if (intent.equals("receive")) {
+        boolean debit=action.equals("send")||action.equals("approve_collect");
+        if (debit && (purpose.equals("refund") || intent.equals("receive"))) {
+            score += 92; codes.put("INTENT_CONTRADICTION");
+            reasons.put("A request to receive money is asking you to send or approve a payment.");
+        } else if (intent.equals("receive") && action.equals("unknown")) {
             score += 55; codes.put("INTENT_CONTRADICTION"); reasons.put("Sending money conflicts with your stated intent to receive funds.");
         }
-        if (text.contains("urgent") || text.contains("immediately") || text.contains("right now") || text.contains("act now")) {
+        String pressure=text.replaceAll("\\b(?:not|never|no)\\s+(?:urgent|immediately|right now)\\b"," ");
+        if (java.util.regex.Pattern.compile("\\b(?:urgent|immediately|right now|act now|hurry|jaldi|ventane)\\b|వెంటనే|తక్షణమే|तुरंत|जल्दी|अभी").matcher(pressure).find()) {
             score += 20; codes.put("URGENCY"); reasons.put("The message contains urgency language that may pressure a decision.");
         }
         if (text.contains("do not tell") || text.contains("don't tell") || text.contains("secret")) {
