@@ -16,6 +16,7 @@ final class LocaleManager {
     Resources res;
     LocaleManager(MainActivity a){
         this.a=a;
+        ids.put(key("Replay onboarding"),R.string.guide_replay);
         Resources en=resources("en");
         for(int id:Labels.IDS)ids.put(key(en.getString(id)),id);
         alias("intent contradiction","Receive request requires debit");
