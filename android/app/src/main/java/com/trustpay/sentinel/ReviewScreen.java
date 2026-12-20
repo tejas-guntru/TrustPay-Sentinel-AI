@@ -32,7 +32,7 @@ final class ReviewScreen {
     void menu(){
         LinearLayout list=a.card(a.body);
         a.title(list,"Choose an input");
-        String[] labels={"Scan or select QR","UPI payment link","UPI ID","Website URL","SMS","Message","Screenshot","Payment receipt","Invoice","Voice transcript"};
+        String[] labels={"Scan QR","UPI payment link","UPI ID","Website URL","SMS","Message","Screenshot","Payment receipt","Invoice","Voice transcript"};
         for(int i=0;i<TYPES.length;i++){
             String type=TYPES[i];
             a.action(list,labels[i],false,()->open(type,""));
@@ -45,9 +45,9 @@ final class ReviewScreen {
         a.body.removeAllViews();
         LinearLayout c=a.card(a.body);
         if(android.os.Build.VERSION.SDK_INT>=26)c.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-        a.title(c,type.replace('_',' '));
-        a.paragraph(c,"Review before sending. Use synthetic details. No payments or links are opened. Remove codes and credentials.");
-        language=a.spinner(c,"Language",new String[]{"en","te","hi"},a.lang.equals("hi")?2:a.lang.equals("te")?1:0);
+        a.title(c,new String[]{"Scan QR","UPI payment link","UPI ID","Website URL","SMS","Message","Screenshot","Payment receipt","Invoice","Voice transcript"}[java.util.Arrays.asList(TYPES).indexOf(type)]);
+        a.paragraph(c,"No transfers. Use sample details only.");
+        language=a.spinner(c,"Input language",new String[]{"en","te","hi"},a.prefs.getInt("analysis_language",0));a.paragraph(c,"Analysis supports English, Telugu and Hindi only.");
         boolean qr=type.equals("qr_code"),voice=type.equals("voice_transcript");
         if(qr)a.action(c,"Scan with camera",false,()->permission(CAMERA));
         if(qr||type.matches("screenshot|invoice|payment_receipt")){
@@ -55,22 +55,22 @@ final class ReviewScreen {
             a.action(c,"Choose file",false,()->pick(qr));
         }
         if(voice){
-            a.paragraph(c,"Only record your own speech with consent. Your speech provider may send audio to its servers. TrustPay does not save audio. You can type instead.");
+            a.paragraph(c,"Only record yourself. The speech service may use the internet. You can type instead.");
             status=a.text("",14,MainActivity.RED,true);
             a.add(c,status,-2,6);
             a.action(c,"Start or retry recording",false,()->new AlertDialog.Builder(a)
-                .setMessage("Allow recognition of your speech, potentially online?")
-                .setNegativeButton("Cancel",null).setPositiveButton("I agree",(d,w)->permission(AUDIO)).show());
+                .setMessage(a.tr("Allow recognition of your speech, potentially online?"))
+                .setNegativeButton(a.tr("Cancel"),null).setPositiveButton(a.tr("I agree"),(d,w)->permission(AUDIO)).show());
             a.action(c,"Stop recording",false,()->{if(recognizer!=null)recognizer.stopListening();});
             a.action(c,"Cancel recording",false,this::stop);
         }
-        text=a.field(c,"Editable input • maximum 500 characters","Type or paste reviewed text",
+        text=a.field(c,"Review input","Type or paste reviewed text",
             InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,4,8192);
         text.setSaveEnabled(false);
         text.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){
-                if(status!=null&&recognizer==null)status.setText("Edited • review before sending.");
+                if(status!=null&&recognizer==null)a.locale.bind(status,"Edited • review before sending.");
             }
             public void afterTextChanged(android.text.Editable e){}
         });
@@ -83,12 +83,15 @@ final class ReviewScreen {
         EditText recipient=a.field(c,"Expected recipient (optional)","Name or identifier",InputType.TYPE_CLASS_TEXT,1,100);
         Spinner purpose=a.spinner(c,"Declared purpose",PURPOSES,0);
         a.action(c,"Review extracted claims",false,()->status.setText(ReviewedInput.preview(text.getText().toString())));
-        a.paragraph(c,"Only reviewed text and selected context go to the configured backend. OCR and QR images stay on your device.");
+        a.paragraph(c,"Server receives reviewed text and context. Images stay on your device.");
         Button submit=a.button("Analyze reviewed input",true,()->{});
         a.add(c,submit,52,8);
         submit.setOnClickListener(v->{
             stop();
             String raw=text.getText().toString().trim();
+            if(LocaleManager.unsupported(raw)&&type.matches("voice_transcript|sms|scam_message")){
+                a.locale.bind(status,"Switch to English, Telugu or Hindi for analysis.");return;
+            }
             try{
                 JsonObject ctx=new JsonObject();
                 if(amount.length()>0)ctx.addProperty("expected_amount_minor_units",AnalysisRequest.minor(amount.getText().toString()));
@@ -100,17 +103,17 @@ final class ReviewScreen {
                 JsonObject input=ReviewedInput.envelope(type,raw,language.getSelectedItem().toString(),BuildConfig.VERSION_NAME,ctx);
                 if(voice&&!corrected&&confidence>=0&&confidence<=1)
                     input.getAsJsonObject("payload").addProperty("transcription_confidence",confidence);
-                if(!a.backendMode){status.setText("Local preview only. Enable backend in Settings to submit.\n"+ReviewedInput.preview(raw));return;}
+                if(!a.backendMode&&!a.lab.active()){status.setText(a.tr("Enable the backend in Settings to submit.")+"\n"+ReviewedInput.preview(raw));return;}
                 ApiClient client=new ApiClient(a.forms.endpoint(),BuildConfig.DEBUG);
-                new AlertDialog.Builder(a).setTitle("Confirm reviewed text")
-                    .setMessage(raw+"\n\n"+ReviewedInput.preview(raw)+"\nSend for analysis only?")
-                    .setNegativeButton("Edit",null).setPositiveButton("Confirm and send",(dialog,w)->{
-                        status.setText("Processing…");submit.setEnabled(false);
+                new AlertDialog.Builder(a).setTitle(a.tr("Confirm reviewed text"))
+                    .setMessage(raw+"\n\n"+ReviewedInput.preview(raw)+"\n"+a.tr("Send for analysis only?"))
+                    .setNegativeButton(a.tr("Edit"),null).setPositiveButton(a.tr("Confirm and send"),(dialog,w)->{
+                        a.locale.bind(status,"Processing…");submit.setEnabled(false);
                         if(a.lab.active()){submit.setEnabled(true);a.lab.review(input);return;}
-                        a.calls.run(client,()->client.submit(input),r->{if(r.has("review"))a.modelReview(r);else status.setText("Request processed.");},
-                            e->status.setText(e.display()),()->{submit.setEnabled(true);status.setText("Ready to retry.");});
+                        a.calls.run(client,()->client.submit(input),r->{if(r.has("review"))a.modelReview(r);else a.locale.bind(status,"Request processed.");},
+                            e->status.setText(e.display()),()->{submit.setEnabled(true);a.locale.bind(status,"Ready to retry.");});
                     }).show();
-            }catch(IllegalArgumentException e){status.setText("Check input format, amount, backend address and length. Remove private codes.");}
+            }catch(IllegalArgumentException e){a.locale.bind(status,"Check input format, amount, backend address and length. Remove private codes.");}
         });
         a.action(c,"Cancel and return",false,()->a.show("Review input"));
         a.action(c,"Manual payment / local rules",false,()->a.show("Analyze"));
@@ -122,10 +125,10 @@ final class ReviewScreen {
         origin="user_declared";
         confidence=-1;
         raw=raw.trim();
-        if(raw.isEmpty()){status.setText("No readable text. Retry or enter manually.");return;}
-        if(raw.length()>8192){status.setText("Too much text. Choose a smaller section.");return;}
+        if(raw.isEmpty()){a.locale.bind(status,"No readable text. Retry or enter manually.");return;}
+        if(raw.length()>8192){a.locale.bind(status,"Too much text. Choose a smaller section.");return;}
         if(raw.length()<=500&&!ReviewedInput.safe(raw)){
-            status.setText("Potential private information. Remove codes and type only safe details.");return;
+            a.locale.bind(status,"Potential private information. Remove codes and type only safe details.");return;
         }
         if(raw.length()>500){status.setText(notice+"Over 500 characters. Crop or enter a shorter excerpt manually.");return;}
         origin=source;
@@ -139,30 +142,30 @@ final class ReviewScreen {
         i.putExtra(Intent.EXTRA_MIME_TYPES,qr?new String[]{"image/png","image/jpeg"}:
                 new String[]{"image/png","image/jpeg","application/pdf"});
         pending=FILE;
-        try{a.startActivityForResult(i,FILE);}catch(Exception e){pending=0;status.setText("Picker unavailable. Enter manually.");}
+        try{a.startActivityForResult(i,FILE);}catch(Exception e){pending=0;a.locale.bind(status,"Picker unavailable. Enter manually.");}
     }
     void result(int code,int result,Intent data){
         if(pending!=code||kind==null)return;
         pending=0;
-        if(result!=Activity.RESULT_OK||data==null){status.setText("Cancelled or unavailable. Retry or type.");return;}
+        if(result!=Activity.RESULT_OK||data==null){a.locale.bind(status,"Cancelled or unavailable. Retry or type.");return;}
         if(code==CAMERA){
             String qr=data.getStringExtra("qr");
             if(qr!=null)display(qr,"qr","");
             return;
         }
-        if(data.getData()==null||!"content".equals(data.getData().getScheme())){status.setText("Unsupported selection.");return;}
+        if(data.getData()==null||!"content".equals(data.getData().getScheme())){a.locale.bind(status,"Unsupported selection.");return;}
         boolean qr=kind.equals("qr_code");
         a.calls.cancel();
         text.setText("");
         LocalExtraction extraction=new LocalExtraction();
-        status.setText("Reading locally…");
+        a.locale.bind(status,"Reading locally…");
         a.calls.run(null,()->{
             try(InputStream in=a.getContentResolver().openInputStream(data.getData())){
                 return extraction.read(a,in,qr);
             }
         },raw->display(raw,qr?"qr":extraction.pdf?"document":"ocr",extraction.warning),
-        e->status.setText("Cannot read. Select a single clear QR or readable, unlocked file under 10 MB. You can type instead."),
-        ()->status.setText("Ready to retry."));
+        e->a.locale.bind(status,"Cannot read. Select a single clear QR or readable, unlocked file under 10 MB. You can type instead."),
+        ()->a.locale.bind(status,"Ready to retry."));
     }
 
     private void permission(int code){
@@ -176,9 +179,9 @@ final class ReviewScreen {
     void granted(int code,boolean ok){
         if(pending!=code||kind==null)return;
         pending=0;
-        if(!ok){status.setText(permissionDenied());return;}
+        if(!ok){a.locale.bind(status,"Allow camera or microphone access in Settings or type instead.");return;}
         if(code==CAMERA){pending=CAMERA;a.startActivityForResult(new Intent(a,QrCamera.class),CAMERA);return;}
-        if(!SpeechRecognizer.isRecognitionAvailable(a)){status.setText("No recognition service. Type the transcript instead.");return;}
+        if(!SpeechRecognizer.isRecognitionAvailable(a)){a.locale.bind(status,"No recognition service. Type the transcript instead.");return;}
         try {
             SpeechRecognizer service=SpeechRecognizer.createSpeechRecognizer(a);
             recognizer=service;
@@ -187,8 +190,8 @@ final class ReviewScreen {
                 public void onBeginningOfSpeech(){}
                 public void onRmsChanged(float x){}
                 public void onBufferReceived(byte[] b){}
-                public void onEndOfSpeech(){if(recognizer==service)status.setText("Transcribing…");}
-                public void onError(int n){if(recognizer==service){stop();status.setText("Speech unavailable. Retry or type.");}}
+                public void onEndOfSpeech(){if(recognizer==service)a.locale.bind(status,"Transcribing…");}
+                public void onError(int n){if(recognizer==service){stop();a.locale.bind(status,"Speech unavailable. Retry or type.");}}
                 public void onPartialResults(Bundle b){}
                 public void onEvent(int n,Bundle b){}
                 public void onResults(Bundle b){
@@ -201,16 +204,16 @@ final class ReviewScreen {
                     confidence=!"speech".equals(origin)||scores==null||scores.length==0?-1:scores[0];
                 }
             });
-            status.setText("● Recording • Stop or cancel below");
+            a.locale.bind(status,"Recording");
             service.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE,language.getSelectedItem()+"-IN")
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM));
-        } catch(Exception e){stop();status.setText("Speech unavailable. Type instead.");}
+        } catch(Exception e){stop();a.locale.bind(status,"Speech unavailable. Type instead.");}
     }
     void stop(){
         if(recognizer!=null){
             SpeechRecognizer old=recognizer;recognizer=null;
-            old.cancel();old.destroy();status.setText("Recording stopped.");
+            old.cancel();old.destroy();a.locale.bind(status,"Recording stopped.");
         }
     }
     void clear(){stop();kind=null;pending=0;machine="";origin="user_declared";confidence=-1;text=null;status=null;language=null;}

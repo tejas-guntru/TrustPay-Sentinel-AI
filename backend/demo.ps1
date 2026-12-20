@@ -5,6 +5,7 @@ function New-LabKey {
     & $python -c "import secrets;print(secrets.token_hex(32))"
 }
 $env:ENVIRONMENT="development"
+$env:PROTOTYPE_ASSESSMENT="true"
 $env:TRUSTPAY_LAB="1"
 $env:LAB_SIGN=New-LabKey
 $env:LAB_SEAL=New-LabKey

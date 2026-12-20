@@ -34,6 +34,16 @@ def route(env, warnings):
             extracted = text_features(combined if len(combined)<=500 else raw,warnings)
             if len(combined)>500:
                 warnings.append("CONTEXT_SEPARATE")
+                # Keep note offsets scoped to the note. Context has its own evidence.
+                extra = text_features(ctx.details, warnings)
+                for key, value in extra.items():
+                    if key.endswith("_count") and isinstance(value, int):
+                        extracted[key] = extracted.get(key, 0) + value
+                for key in ("amounts", "identifiers"):
+                    extracted[key] = list(dict.fromkeys(extracted.get(key, []) + extra.get(key, [])))[:64]
+                for key in ("amount_minor_units", "recipient_identifier"):
+                    if key in extra:
+                        extracted.setdefault(key, extra[key])
             if kind in QR:
                 for name in ("amount_minor_units","currency","recipient_identifier","local_part","handle","syntax_valid"):
                     extracted.pop(name,None)

@@ -58,8 +58,10 @@ final class InputForms {
     private EditText field(LinearLayout c,String label,String hint){return field(c,label,hint,TEXT,1,100);}
     private TextView error(LinearLayout c){TextView e=a.text("",13,MainActivity.RED,true);a.add(c,e,-2,8);return e;}
     private boolean require(EditText e,TextView error,String label){if(value(e).isEmpty()){error.setText(label+" is required.");e.requestFocus();return false;}return true;}
-    private double amount(EditText e,boolean allowZero){try{double v=Double.parseDouble(value(e));return Double.isFinite(v)&&v>=(allowZero?0:0.01)&&v<=1_000_000?v:-1;}catch(Exception ex){return -1;}}
-    private boolean upiValid(String s){return s.length()<=100&&s.matches("[A-Za-z0-9._-]+@[A-Za-z0-9._-]+");}
+    private double amount(EditText e,boolean allowZero){try{String s=value(e);
+        if(allowZero && s.matches("0{1,7}(?:\\.0{1,2})?"))return 0;
+        return AnalysisRequest.minor(s)/100.0;}catch(Exception ex){return -1;}}
+    private boolean upiValid(String s){return ReviewedInput.validId(s);}
     private void toast(String message){Toast.makeText(a,message,Toast.LENGTH_LONG).show();}
     private void noAutofill(LinearLayout c){if(Build.VERSION.SDK_INT>=26)c.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);}
     private CheckBox check(LinearLayout c,String label,boolean checked){CheckBox b=new CheckBox(a);b.setText(label);b.setTextColor(MainActivity.INK);b.setChecked(checked);a.add(c,b,-2,12);return b;}
@@ -96,25 +98,25 @@ final class InputForms {
     private String[] evidence(){return new String[]{"image/png","image/jpeg","application/pdf"};}
 
     void analyze(boolean sample){
-        LinearLayout c=a.card(a.body);noAutofill(c);a.title(c,"Investigate a payment request");
-        a.paragraph(c,"Analysis only. TrustPay never transfers money. Use synthetic details.");
-        a.action(c,"QR, links, messages, files or voice",false,()->a.show("Review input"));
+        LinearLayout c=a.card(a.body);noAutofill(c);a.title(c,"Payment review");Spinner analysisLanguage=a.spinner(c,"Input language",new String[]{"English","తెలుగు","हिन्दी"},a.prefs.getInt("analysis_language",0));a.paragraph(c,"Analysis supports English, Telugu and Hindi only.");
+        a.paragraph(c,"No transfers. Use sample details only.");
+        a.action(c,"Input options",false,()->a.show("Review input"));
         EditText upi=field(c,"Recipient UPI ID *","example@demo",EMAIL,1,100);
         EditText amt=field(c,"Requested amount (₹) *","0.00",DECIMAL,1,12);
-        EditText note=field(c,"Payment note (optional)","Admission fee or refund fee",MULTI,2,500);
+        EditText note=field(c,"Payment note (optional)","Optional",MULTI,2,500);
         Spinner intent=a.spinner(c,"What are you trying to do? *",new String[]{"Select intention","Sending money","Receiving money","Receiving a refund","Paying a merchant","Paying an institution","Verifying a payment request","Unsure"},0);
         Spinner source=a.spinner(c,"Where did you receive the request? *",new String[]{"Select source","WhatsApp","SMS","Phone call","Email","QR code","UPI app (manual entry)","In person","Other","Direct payment","Website","Unknown"},11);
-        EditText context=field(c,"Additional context","A fictional caller claimed my refund was pending.",MULTI,3,500);
-        EditText claimed=field(c,"Claimed recipient name","Bank representative / college admin");
+        EditText context=field(c,"Additional context","Optional",MULTI,3,500);
+        EditText claimed=field(c,"Claimed recipient name","Optional");
         Spinner action=a.spinner(c,"Requested action",new String[]{"unknown","send","receive","approve_collect","scan_qr","open_link"},0);
         Spinner purpose=a.spinner(c,"Declared purpose",ReviewScreen.PURPOSES,0);
         Spinner familiarity=a.spinner(c,"Declared familiarity",new String[]{"unknown","known","previously_paid","first_time"},0);
         EditText purposeText=field(c,"Custom purpose","Optional");
-        EditText reference=field(c,"Reference","Optional synthetic reference");
+        EditText reference=field(c,"Reference","Optional");
         TextView review=a.text("",14,MainActivity.INK,true);
         a.add(c,review,-2,10);
-        Runnable update=()->review.setText("Review • "+ReviewedInput.mask(value(upi))+" • "+value(claimed)+" • ₹"+value(amt)
-            +"\n"+selected(intent)+" / "+selected(action)+" / "+selected(purpose)+" / "+selected(source)+"\nEdit the fields above before analysis.");
+        Runnable update=()->review.setText(a.tr("Review")+" • "+ReviewedInput.mask(value(upi))+" • "+value(claimed)+" • ₹"+value(amt)
+            +"\n"+a.tr(selected(intent))+" / "+a.tr(selected(action))+" / "+a.tr(selected(purpose))+" / "+a.tr(selected(source)));review.setTag(update);
         for(EditText edit:new EditText[]{upi,amt,claimed})edit.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){update.run();}
@@ -125,7 +127,7 @@ final class InputForms {
             public void onNothingSelected(AdapterView<?> p){}
         });
         Runnable fill=()->{upi.setText("refund-demo@upi");amt.setText("15000");note.setText("Urgent: Send payment to receive your refund. Do not tell anyone.");action.setSelection(1);purpose.setSelection(4);intent.setSelection(3);source.setSelection(3);context.setText("Fictional caller said a refund would be released after I send a processing fee.");claimed.setText("Fictional bank representative");};
-        if(sample)fill.run();a.action(c,"Load fictional refund example",false,fill);
+        if(sample)fill.run();a.action(c,"Try a sample scam",false,fill);
         TextView error=error(c);Button submit=a.button("Analyze request  →",true,()->{});a.add(c,submit,50,0);
         Button local=a.button("Use on-device rules",false,()->{});
         Button cancel=a.button("Cancel request",false,a.calls::cancel);
@@ -133,24 +135,25 @@ final class InputForms {
         a.add(c,cancel,50,0);
         cancel.setVisibility(View.GONE);
         local.setVisibility(View.GONE);
-        a.paragraph(c,a.backendMode
-            ? "Backend mode. Reviewed payment details and optional context are sent. Use fictional data."
+        a.paragraph(c,a.backendMode||a.lab.active()
+            ? "Server receives reviewed text and context. Images stay on your device."
             : "On-device rule-based analysis active.");
         View.OnClickListener analyze = v -> {
             if (!submit.isEnabled()) return;
             local.setVisibility(View.GONE);
-            boolean remote=a.backendMode && v!=local;
+            boolean remote=(a.backendMode || a.lab.active()) && v!=local;
             String id=value(upi), message=value(note), description=value(context);
-            if (!ReviewedInput.validId(id) || !id.equals(upi.getText().toString())) {error.setText("Enter a fictional UPI ID (name@handle).");return;}
+            if(LocaleManager.unsupported(message+description+value(purposeText))){a.locale.bind(error,"Switch to English, Telugu or Hindi for analysis.");return;}
+            if (!ReviewedInput.validId(id) || !id.equals(upi.getText().toString())) {a.locale.bind(error,"Use fictional IDs only.");return;}
             try {AnalysisRequest.minor(value(amt));}
             catch(IllegalArgumentException e) {
-                error.setText("Use 0.01 to 10,00,000 rupees with at most two decimal places.");return;
+                a.locale.bind(error,"Enter a valid amount.");return;
             }
             if(AnalysisRequest.sensitive(value(claimed))||AnalysisRequest.sensitive(value(reference))){
-                error.setText("Remove private codes from names and references.");return;
+                a.locale.bind(error,"Remove private codes.");return;
             }
             int position=intent.getSelectedItemPosition(),sourceIndex=source.getSelectedItemPosition();
-            if(position==0||sourceIndex==0){error.setText("Choose the intention and request source.");return;}
+            if(position==0||sourceIndex==0){a.locale.bind(error,"Review your input.");return;}
             String direction=new String[]{"","send","receive","receive","pay","pay","verify","unsure"}[position];
             String[] sources={"","messaging_app","sms","phone_call","email","qr","payment_app","in_person","other","direct","website","unknown"};
             long paise=AnalysisRequest.minor(value(amt));
@@ -168,31 +171,31 @@ final class InputForms {
             ctx.addProperty("requested_action",selected(action));
             ctx.addProperty("familiarity",selected(familiarity));
             try {
-                request=ReviewedInput.create("manual_payment",sources[sourceIndex],a.lang,BuildConfig.VERSION_NAME,ctx,payload);
+                request=ReviewedInput.create("manual_payment",sources[sourceIndex],a.langCodes[analysisLanguage.getSelectedItemPosition()],BuildConfig.VERSION_NAME,ctx,payload);
             } catch(IllegalArgumentException e) {
-                error.setText("Check inputs and remove credentials or private codes.");return;
+                a.locale.bind(error,"Remove private codes.");return;
             }
             String intentLabel=selected(intent),sourceLabel=selected(source);
             boolean claimedIdentityEntered=!value(claimed).isEmpty();
             ApiClient client;
             try {client=remote?new ApiClient(endpoint(),BuildConfig.DEBUG):null;}
             catch(IllegalArgumentException e) {
-                error.setText("Configure a valid backend in Settings.");local.setVisibility(View.VISIBLE);return;
+                a.locale.bind(error,"Configure a valid backend in Settings.");local.setVisibility(View.VISIBLE);return;
             }
+            if(remote && a.lab.active()){a.lab.review(request);return;}
             boolean offline=remote && offline();
             if(offline && !endpoint().startsWith("http://127.0.0.1:")) {
-                error.setText("Offline. Connect to a network or choose on-device rules.");
+                a.locale.bind(error,"Offline. Connect to a network or choose on-device rules.");
                 local.setVisibility(View.VISIBLE);return;
             }
             submit.setEnabled(false);
-            submit.setText("Checking payment details...");
+            a.locale.bind(submit,"Checking payment details...");
             cancel.setVisibility(View.VISIBLE);
             error.setText("");
             ((InputMethodManager)a.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(submit.getWindowToken(),0);
-            if(remote && a.lab.active()){submit.setEnabled(true);a.lab.review(request);return;}
             a.calls.run(client,()->{
                 JSONObject r=remote ? client.submit(request) :
-                    RiskEngine.analyze(ReviewedInput.mask(id),BigDecimal.valueOf(paise,2),message,direction,description);
+                    RiskEngine.analyze(ReviewedInput.mask(id),BigDecimal.valueOf(paise,2),message,direction,description,ctx.get("payment_purpose").getAsString(),ctx.get("requested_action").getAsString());
                 r.put("amount_minor_units",paise).put("intent_choice",intentLabel)
                     .put("request_source",sourceLabel).put("claimed_identity_supplied",claimedIdentityEntered)
                     .put("supporting_files_selected",0);
@@ -209,7 +212,7 @@ final class InputForms {
                 submit.setText(failure.retryable?"Retry analysis":"Analyze request");
             },()->{
                 submit.setEnabled(true);
-                submit.setText("Analyze request");
+                a.locale.bind(submit,"Analyze request");
                 cancel.setVisibility(View.GONE);
             });
         };
@@ -242,12 +245,12 @@ final class InputForms {
         CheckBox consent=check(c,"I consent to preparing this fictional complaint draft.",false);
         TextView error=error(c);TextView preview=a.text("No draft generated. Complete the form above.",13,MainActivity.INK,false);a.pad(preview,12);preview.setBackground(a.box(0xfff1f5f7,10,MainActivity.BORDER));
         a.action(c,"Generate local complaint draft",true,()->{
-            if(related.getSelectedItemPosition()==0){error.setText("Select a related synthetic analysis.");return;}
-            if(category.getSelectedItemPosition()==0){error.setText("Choose a complaint category.");return;}
+            if(related.getSelectedItemPosition()==0){a.locale.bind(error,"Select a related synthetic analysis.");return;}
+            if(category.getSelectedItemPosition()==0){a.locale.bind(error,"Choose a complaint category.");return;}
             if(!require(details,error,"Incident description"))return;
-            if(!upiValid(value(upi))||amount(requested,false)<0){error.setText("Enter a valid fictional UPI ID and requested amount.");return;}
-            if(paid.isChecked()&&(amount(lost,true)<0||!require(txn,error,"Fictional transaction reference"))){error.setText("Enter the simulated amount lost and transaction reference.");return;}
-            if(!consent.isChecked()){error.setText("Consent is required to prepare the draft.");return;}
+            if(!upiValid(value(upi))||amount(requested,false)<0){a.locale.bind(error,"Enter a valid fictional UPI ID and requested amount.");return;}
+            if(paid.isChecked()&&(amount(lost,true)<0||!require(txn,error,"Fictional transaction reference"))){a.locale.bind(error,"Enter the simulated amount lost and transaction reference.");return;}
+            if(!consent.isChecked()){a.locale.bind(error,"Consent is required to prepare the draft.");return;}
             JSONObject r=records.get(related.getSelectedItemPosition()-1);
             a.draft="SYNTHETIC INCIDENT — DO NOT SUBMIT\nRequest: "+r.optString("request_id")+"\nCategory: "+selected(category)+"\nIncident: "+value(details)+"\nDate/time: "+formatDate(incident)+"\nUPI: "+value(upi)+"\nRequested: "+a.money(amount(requested,false))+"\nSimulated loss: "+(paid.isChecked()?a.money(amount(lost,true)):"No simulated payment")+"\nTransaction reference: "+value(txn)+"\nClaimed phone: "+value(phone)+"\nMessage: "+value(message)+"\nScreenshot selected: "+(image.name.isEmpty()?"No":"Yes (not analyzed)")+"\nPDF selected: "+(doc.name.isEmpty()?"No":"Yes (not analyzed)")+"\nDemo score: "+r.optInt("risk_score")+"/100\nReasons: "+r.optJSONArray("reasons");
             preview.setText(a.draft);error.setText("");toast("Local fictional draft generated.");
@@ -270,9 +273,9 @@ final class InputForms {
         EditText name=register?field(c,"Full name *","Demo User"):null;EditText email=field(c,"Email address *","user@example.test",EMAIL,1,120);EditText pass=field(c,"Demo password *","Fictional password",PASSWORD,1,128);EditText confirm=register?field(c,"Confirm demo password *","Re-enter fictional password",PASSWORD,1,128):null;
         TextView error=error(c);a.action(c,register?"Validate registration preview":"Validate sign-in preview",true,()->{
             if(register&&!require(name,error,"Full name"))return;
-            if(!android.util.Patterns.EMAIL_ADDRESS.matcher(value(email)).matches()){error.setText("Enter a valid fictional email address.");return;}
-            if(value(pass).length()<8){error.setText("Use a fictional password with at least 8 characters.");return;}
-            if(register&&!value(pass).equals(value(confirm))){error.setText("Passwords do not match.");return;}
+            if(!android.util.Patterns.EMAIL_ADDRESS.matcher(value(email)).matches()){a.locale.bind(error,"Enter a valid fictional email address.");return;}
+            if(value(pass).length()<8){a.locale.bind(error,"Use a fictional password with at least 8 characters.");return;}
+            if(register&&!value(pass).equals(value(confirm))){a.locale.bind(error,"Passwords do not match.");return;}
             pass.setText("");if(confirm!=null)confirm.setText("");error.setText("");toast("Input validation passed. No account created and no credentials sent or saved.");
         });
         a.action(c,register?"Switch to sign-in":"Create a demo account",false,()->{a.body.removeAllViews();a.add(a.body,a.text("Login / registration",25,MainActivity.INK,true),-2,16);login(!register);});
@@ -311,28 +314,29 @@ final class InputForms {
     }
 
     void settings(){
-        LinearLayout c=a.card(a.body);a.title(c,"Language and accessibility");Spinner language=a.spinner(c,"Preferred warning language",a.languages,a.languageIndex());
-        Switch voice=new Switch(a);voice.setText("Enable voice warnings");voice.setTextColor(MainActivity.INK);voice.setChecked(a.voiceEnabled);a.add(c,voice,-2,12);
+        LinearLayout c=a.card(a.body);
+        a.action(c,"Display language",false,a.locale::choose);
+        Switch simple=new Switch(a);a.locale.bind(simple,"Simple mode");simple.setChecked(a.simple);simple.setTextColor(MainActivity.INK);a.add(c,simple,52,8);
+        simple.setOnCheckedChangeListener((v,enabled)->{a.simple=enabled;a.prefs.edit().putBoolean("simple",enabled).apply();a.show("Settings");});
+        Switch voice=new Switch(a);a.locale.bind(voice,"Enable voice warnings");voice.setTextColor(MainActivity.INK);voice.setChecked(a.voiceEnabled);a.add(c,voice,-2,12);
         a.label(c,"Speech speed");TextView speedLabel=a.text(String.format(Locale.ROOT,"%.1fx",a.speechRate),14,MainActivity.INK,true);a.add(c,speedLabel,-2,5);SeekBar speed=new SeekBar(a);speed.setMax(10);speed.setProgress(Math.round((a.speechRate-.5f)*10));a.add(c,speed,43,12);speed.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}public void onProgressChanged(SeekBar b,int p,boolean u){speedLabel.setText(String.format(Locale.ROOT,"%.1fx",.5f+p/10f));}});
         Spinner scale=a.spinner(c,"Text size",new String[]{"Standard","Large","Extra large"},a.textScale>=1.25f?2:a.textScale>=1.1f?1:0);
-        a.action(c,"Save accessibility preferences",true,()->{a.lang=a.langCodes[language.getSelectedItemPosition()];a.voiceEnabled=voice.isChecked();a.speechRate=.5f+speed.getProgress()/10f;a.textScale=new float[]{1f,1.15f,1.3f}[scale.getSelectedItemPosition()];a.prefs.edit().putString("language",a.lang).putBoolean("voice",a.voiceEnabled).putFloat("speechRate",a.speechRate).putFloat("textScale",a.textScale).apply();a.show("Settings");});
-        a.notice(c,a.warnings[a.languageIndex()],MainActivity.TEAL,0xffe0f4ef);a.action(c,"Listen to selected warning",false,a::speak);a.paragraph(c,"Settings apply after saving. Complete UI localization, reviewed fallback audio and device accessibility testing are pending.");
-        LinearLayout guide=a.card(a.body);a.title(guide,"Onboarding");a.action(guide,"Start / replay four-step onboarding",false,()->a.onboarding(0));
-        LinearLayout roles=a.card(a.body);a.title(roles,"Demo role preview");Spinner role=a.spinner(roles,"Preview dashboard as",new String[]{"User","Investigator","Admin"},a.role.equals("Admin")?2:a.role.equals("Investigator")?1:0);a.action(roles,"Switch UI preview",false,()->{a.role=selected(role);a.show("More");});a.paragraph(roles,"Preview selection never changes authentication or server permissions.");
+        a.action(c,"Save",true,()->{a.voiceEnabled=voice.isChecked();a.speechRate=.5f+speed.getProgress()/10f;a.textScale=new float[]{1f,1.15f,1.3f}[scale.getSelectedItemPosition()];a.prefs.edit().putString("language",a.lang).putBoolean("voice",a.voiceEnabled).putFloat("speechRate",a.speechRate).putFloat("textScale",a.textScale).apply();a.show("Settings");});
+        a.notice(c,Studio.SAFETY,MainActivity.TEAL,Studio.LILAC);a.action(c,"Read warning aloud",false,a::speak);
         LinearLayout api=a.card(a.body);
         a.title(api,"Backend connection");
         Switch toggle=new Switch(a);
-        toggle.setText("Use backend for analysis requests");
+        a.locale.bind(toggle,"Use backend for analysis requests");
         toggle.setTextColor(MainActivity.INK);
         toggle.setChecked(a.backendMode);
         a.add(api,toggle,-2,12);
         EditText address=BuildConfig.DEBUG ? field(api,"Development URL","http://10.0.2.2:8000",TEXT,1,255) : null;
         if(address!=null) {
             address.setText(endpoint());
-            a.paragraph(api,"Emulator: 10.0.2.2. USB reverse: 127.0.0.1. Use port 8000. HTTP is for synthetic data only.");
+            a.paragraph(api,"10.0.2.2:8000  ·  USB 127.0.0.1:8000");
         }
         TextView status=error(api);
-        status.setText(a.backendMode?"Connection not checked.":"Local rule-based analysis active.");
+        a.locale.bind(status,a.backendMode?"Test connection":"On-device rule-based analysis");
         a.action(api,"Save API mode",true,()->{
             a.calls.cancel();
             try {
@@ -343,7 +347,7 @@ final class InputForms {
                 a.backendMode=toggle.isChecked();
                 a.prefs.edit().putBoolean("backend",a.backendMode).apply();
                 status.setText(a.backendMode?"Saved. Test the connection.":"Local rule-based analysis active.");
-            } catch(IllegalArgumentException e) {status.setText("Enter an HTTPS origin or a private debug HTTP address.");}
+            } catch(IllegalArgumentException e) {a.locale.bind(status,"Enter an HTTPS origin or a private debug HTTP address.");}
         });
         Button test=a.button("Test connection",false,()->{});
         a.add(api,test,50,0);
@@ -353,19 +357,19 @@ final class InputForms {
         test.setOnClickListener(v->{
             ApiClient client;
             try {client=new ApiClient(address==null?endpoint():value(address),BuildConfig.DEBUG);}
-            catch(IllegalArgumentException e){status.setText("Invalid or missing backend URL.");return;}
+            catch(IllegalArgumentException e){a.locale.bind(status,"Invalid or missing backend URL.");return;}
             test.setEnabled(false);
             if(address!=null)address.setEnabled(false);
             stop.setVisibility(View.VISIBLE);
-            status.setText("Checking backend and database...");
+            a.locale.bind(status,"Checking backend and database...");
             a.calls.run(client,client::check,status::setText,failure->status.setText(failure.getMessage()),()->{
                 test.setEnabled(true);
                 if(address!=null)address.setEnabled(true);
                 stop.setVisibility(View.GONE);
-                status.setText("Connection not checked.");
+                a.locale.bind(status,"Connection not checked.");
             });
         });
-        a.action(a.body,"Clear synthetic history",false,()->new android.app.AlertDialog.Builder(a).setTitle("Clear synthetic history?").setMessage("This removes local analyses on this device only.").setNegativeButton("Cancel",null).setPositiveButton("Clear",(d,w)->{a.history=new JSONArray();a.latest=null;a.draft="";a.prefs.edit().remove("history").apply();a.show("Home");}).show());
+        a.action(a.body,"Clear synthetic history",false,()->new android.app.AlertDialog.Builder(a).setTitle(a.tr("Clear synthetic history")+"?").setNegativeButton(a.tr("Cancel"),null).setPositiveButton(a.tr("Clear"),(d,w)->{a.history=new JSONArray();a.latest=null;a.draft="";a.prefs.edit().remove("history").apply();a.show("Home");}).show());
     }
 
     void proof(){a.review.open("invoice","");}

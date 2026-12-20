@@ -18,7 +18,7 @@ def reviewed(value: str) -> str:
     """Keep request language and contextual amounts, never credential values."""
     from urllib.parse import unquote
     for text in (value, unquote(value)):
-        if re.search(r"(?i)[\ud800-\udfff\x7f-\x9f\u202a-\u202e\u2066-\u2069]|(?:otp|pin|cvv|ओटीपी|ఓటీపీ).{0,20}\d|\d.{0,10}(?:otp|pin|cvv)|(?:\d[ -]?){12,}|[?&](?:auth|code|password|token|secret)=", text):
+        if re.search(r"(?i)[\ud800-\udfff\x7f-\x9f\u202a-\u202e\u2066-\u2069]|(?<![a-z])(?:otp|pin|cvv|ओटीपी|ఓటీపీ).{0,20}\d|\d.{0,10}(?:otp|pin|cvv)(?![a-z])|(?:\d[ -]?){12,}|[?&](?:auth|code|password|token|secret)=", text):
             raise ValueError("Remove private data")
         probe = re.sub(r"(?i)\b(?:upi[ -]?)?(?:otp|pin|cvv)\b(?!\s*[:=-])", "credential", text)
         probe = re.sub(r"(?i)(?:\bINR|₹|\bRs\.?|[?&]am=|amount[: ]+)\s*\d{1,7}(?:\.\d{1,2})?(?!\d)|\b\d{1,7}\s*(?:रुपये|రూపాయలు)|\b(?:\d{4}[-/]\d\d[-/]\d\d|\d\d[-/]\d\d[-/]\d{4})\b", "number", probe)

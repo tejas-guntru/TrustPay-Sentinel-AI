@@ -75,7 +75,7 @@ public final class ApiClient {
             if (body != null) {
                 c.setRequestMethod("POST");
                 c.setDoOutput(true);
-                if(com.trustpay.sentinel.BuildConfig.DEBUG)c.setRequestProperty("X-TrustPay-Review","3");
+                c.setRequestProperty("X-TrustPay-Review","4");
                 c.setFixedLengthStreamingMode(body.length);
                 c.setRequestProperty("Content-Type", "application/json");
                 try (OutputStream out = c.getOutputStream()) { out.write(body); }
@@ -136,7 +136,7 @@ public final class ApiClient {
     private static JSONObject parse(String path,int code,String raw,String expectedId) throws ApiException {
         try {
             JsonObject parsed = Wire.read(raw);
-            if(code==200 && "analyze".equals(path) && "3-review".equals(parsed.get("schema_version").getAsString()))
+            if(code==200 && "analyze".equals(path) && parsed.get("schema_version").getAsString().matches("[34]-review"))
                 return ModelReview.parse(parsed,expectedId);
             if ("analyze".equals(path) && "1.0".equals(parsed.get("schema_version").getAsString())) {
                 AnalysisResponse r=Wire.parse(parsed,AnalysisResponse.class);

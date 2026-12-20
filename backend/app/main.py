@@ -27,7 +27,7 @@ def create_app(settings: Settings) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
         try:
-            if settings.environment == 'development':
+            if settings.environment == 'development' or settings.prototype_assessment:
                 from app.detection_models.training import models
                 models()
             yield
@@ -53,6 +53,8 @@ def create_app(settings: Settings) -> FastAPI:
     if settings.environment=="development" and os.getenv("TRUSTPAY_LAB")=="1":
         from app.api.routes.lab import router as lab
         from app.security.demo import keys
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        api.state.demo_issuer=Ed25519PrivateKey.generate()
         api.state.settings=settings
         api.state.sign,api.state.seal=keys(settings)
         api.include_router(lab)
@@ -70,6 +72,9 @@ def create_app(settings: Settings) -> FastAPI:
             result=await call_next(request)
             result.headers["Cache-Control"]="no-store"
             return result
+    from app.core.throttle import Throttle
+    api.state.prototype_assessment = settings.prototype_assessment
+    api.add_middleware(Throttle, settings=settings)
     return api
 
 

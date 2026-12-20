@@ -40,6 +40,9 @@ class AnalysisRequest(Fields):
     @field_validator("upi_id", "note", "client_request_id")
     @classmethod
     def sanitized(cls, value, info):
+        if info.field_name == "note":
+            from app.contracts.common import reviewed
+            return reviewed(value)
         return sanitized_text(value, info.field_name)
 
 
