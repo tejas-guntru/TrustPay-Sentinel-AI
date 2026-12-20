@@ -206,6 +206,44 @@ public class IntegrationChecks extends Instrumentation {
         }
         screen.recycle();
     }
+    private void r5(Bundle report) {
+        String[] labels={"Quick checks","Sign in securely","Payment review","Amount anomaly","Read warning aloud",
+            "Scam journey","Evidence vault","Report preview","Login required","Replay onboarding"};
+        int original=app.languageIndex();
+        float scale=app.textScale;
+        boolean simple=app.simple;
+        for(int i=0;i<100;i++){
+            final int lang=i%5+1, k=i%50/5, n=i;
+            long start=SystemClock.elapsedRealtimeNanos();
+            AtomicBoolean ok=new AtomicBoolean();
+            runOnMainSync(()->{
+                try {
+                    app.locale.select(0);
+                    app.simple=n>=50;
+                    app.textScale=n>=50?1.5f:scale;
+                    app.show("Analyze");
+                    item("Try a sample scam").performClick();
+                    if(n>=50)app.locale.select(lang%5+1);
+                    app.locale.select(lang);
+                    item("refund-demo@upi");
+                    item(app.tr("Payment review"));
+                    String text=app.tr(labels[k]);
+                    if(text.isEmpty()||text.equals(labels[k])||!app.lang.equals(app.prefs.getString("language","")))return;
+                    TextView v=app.text(text,16,MainActivity.INK,false);
+                    int width=(int)(300*app.getResources().getDisplayMetrics().density);
+                    v.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+                    v.layout(0,0,width,v.getMeasuredHeight());
+                    android.text.Layout l=v.getLayout();
+                    if(l==null||l.getLineCount()==0)return;
+                    for(int j=0;j<l.getLineCount();j++)if(l.getEllipsisCount(j)>0||l.getLineWidth(j)>width)return;
+                    ok.set(true);
+                }catch(RuntimeException|AssertionError e){ok.set(false);}
+            });
+            report.putString("r5_"+n,(ok.get()?"PASS":"FAIL")+","+((SystemClock.elapsedRealtimeNanos()-start)/1e6));
+        }
+        runOnMainSync(()->{app.textScale=scale;app.simple=simple;app.locale.select(original);app.show("Home");});
+    }
     private void localeChecks() throws Exception {
         final String original=app.lang;
         for(int i=0;i<6;i++){
@@ -257,7 +295,8 @@ public class IntegrationChecks extends Instrumentation {
         try {
             app=(MainActivity)startActivitySync(new Intent(getTargetContext(),MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            if(mode.equals("locales"))localeChecks();
+            if(mode.equals("r5"))r5(report);
+            else if(mode.equals("locales"))localeChecks();
             else if(mode.equals("lab")){
                 runOnMainSync(()->{app.locale.select(0);((View)item("Protected demo workspace").getParent()).performClick();});
                 step="Disposable demo sign-in";
@@ -274,6 +313,13 @@ public class IntegrationChecks extends Instrumentation {
                     }
                     item("Sign in securely").performClick();
                 });
+                await("Weekly friend payment");
+                long started=SystemClock.elapsedRealtimeNanos();
+                runOnMainSync(()->((View)item("Weekly friend payment").getParent()).performClick());
+                await("Evidence vault");
+                observed+=" friendMs="+((SystemClock.elapsedRealtimeNanos()-started)/1e6);
+                runOnMainSync(()->item("My dashboard").performClick());
+                await("Start refund journey");
                 for(String label:new String[]{"Start refund journey","Add ₹10","Add ₹2","Add ₹5",
                         "Evidence vault","Verify and test altered copy"}){
                     await(label);
@@ -305,7 +351,12 @@ public class IntegrationChecks extends Instrumentation {
                     for(int i=0;i<app.body.getChildCount();i++)
                         image|=app.body.getChildAt(i) instanceof ImageView;
                     if(!image)throw new AssertionError();
+                    app.lab.open();
                 });
+                await("Log out");
+                runOnMainSync(()->item("Log out").performClick());
+                await("Sign in securely");
+
             }else if(mode.equals("models")){
                 runOnMainSync(()->{
                     app.backendMode=true;
@@ -401,7 +452,12 @@ public class IntegrationChecks extends Instrumentation {
             sample();
             item("Analyze request").performClick();
         });
-        await("On-device rule-based analysis ·");
+        await("On-device rule-based analysis");
+        runOnMainSync(()->{
+            if(app.latest==null || !"On-device rule-based analysis".equals(app.latest.optString("source")))
+                throw new AssertionError();
+            observed+=" offlineMs="+app.latest.optDouble("elapsed_ms");
+        });
     }
 
     private void timeout() throws Exception {
