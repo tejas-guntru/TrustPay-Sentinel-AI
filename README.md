@@ -8,7 +8,7 @@ A caller promises a refund, asks for a small verification payment, then sends a 
 
 The native Android client supports local rule checks and a protected FastAPI investigation workspace. The prototype uses fictional transactions. It cannot transfer funds, confirm bank settlement, block an account or submit a complaint.
 
-[Architecture](#system-architecture) · [Features](#key-features) · [Quick start](#quick-start) · [Configuration](#environment-variables) · [Walkthrough](#operation-guide) · [Tests](#testing-and-validation) · [Results](#measured-results)
+[Run the models](#model-execution) · [Architecture](#system-architecture) · [Features](#key-features) · [Quick start](#quick-start) · [Docker](#docker-compose) · [Configuration](#environment-variables) · [Walkthrough](#operation-guide) · [Tests](#testing-and-validation) · [Results](#measured-results)
 
 ---
 
@@ -171,6 +171,43 @@ These 14 primary and six supplementary engines run where applicable. Journey cor
 
 ## Installation & Prerequisites
 
+Choose one route for the review. Only one server can use port 8000 at a time.
+
+| Goal | Start here | Required software |
+|---|---|---|
+| Run nine synthetic examples without a device or server | [Model execution](#model-execution) | Python 3.12 |
+| Review the protected Android workflow | [Quick start](#quick-start) | Python 3.12, PowerShell, Android toolchain |
+| Inspect the backend service and database readiness | [Docker Compose](#docker-compose) | Docker Engine, Compose plugin, Python for key generation |
+| Inspect the API without Docker | [Direct Python server](#direct-python-server) | Python 3.12 |
+
+The client is native Android. No Node.js, React or Vite installation is needed. Use Python 3.12 for the backend because the SQLite connection configuration uses its transaction-control API.
+
+### Get the source
+
+If you already extracted the submission archive, open its root directory. Otherwise clone the [project repository](https://github.com/tejas-guntru/TrustPay-Sentinel-AI).
+
+```bash
+git clone --branch main https://github.com/tejas-guntru/TrustPay-Sentinel-AI.git
+cd TrustPay-Sentinel-AI
+git rev-parse HEAD
+git status --short
+```
+
+Record the commit used for evaluation. The final validation commands require the evaluation files listed below. If they are absent from your revision, use the complete submission checkout.
+
+```powershell
+$required = @(
+    "backend/requirements.txt", "backend/app/main.py", "backend/demo.ps1",
+    "backend/Dockerfile", "docker-compose.yml", "android/gradlew.bat",
+    "backend/tests/run_validation.py", "backend/tests/fixtures/validation_cases.json"
+)
+$required | Where-Object { -not (Test-Path -LiteralPath $_) }
+```
+
+An empty result means all listed paths exist.
+
+### Android build requirements
+
 Use Windows PowerShell with Python 3.12, JDK 21, Android SDK Platform 35 and Android SDK Platform-Tools. Start one emulator or connect one authorized USB debugging device running Android 7.0 or later. The tested emulator used API 35. Internet access is needed for the initial dependency downloads.
 
 ## Quick Start
@@ -184,6 +221,14 @@ py -3.12 -m venv backend\.venv
 $py = ".\backend\.venv\Scripts\python.exe"
 & $py -m pip install -r backend\requirements.txt
 & $py -m pip check
+```
+
+For Linux or macOS, the equivalent Python setup from the repository root is below. The Windows launch script is specific to PowerShell.
+
+```bash
+python3.12 -m venv backend/.venv
+backend/.venv/bin/python -m pip install -r backend/requirements.txt
+backend/.venv/bin/python -m pip check
 ```
 
 ### 2. Start the protected backend
@@ -207,7 +252,9 @@ The first endpoint should return `healthy`. The second checks the database conne
 
 ### 4. Build, install and connect Android
 
-Set `JAVA_HOME` to your JDK 21 installation. Adjust the SDK path if your installation uses another location.
+**Android Studio** — Open the `android/` directory containing `settings.gradle`. Allow Gradle sync to finish, choose the **app** debug configuration, select a device and press **Run**. For the protected workspace, also run the ADB reverse command below.
+
+**PowerShell** — Set `JAVA_HOME` to your JDK 21 installation. Adjust the SDK path if your installation uses another location.
 
 ```powershell
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
@@ -219,6 +266,8 @@ Pop-Location
 & $adb install -r .\android\app\build\outputs\apk\debug\app-debug.apk
 & $adb reverse tcp:8000 tcp:8000
 ```
+
+The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. On Linux or macOS, build with `cd android && sh gradlew :app:assembleDebug` from the project root.
 
 Confirm that exactly one device is listed as `device`. The protected workspace uses `127.0.0.1:8000` through ADB reverse. For the configurable standard emulator client, the Android emulator host address is `http://10.0.2.2:8000`.
 
@@ -249,25 +298,123 @@ The quick-start script sets the values required for the local protected workflow
 | `LOG_LEVEL`, `DATABASE_ECHO` | Logging controls. Keep database echo disabled. |
 | `LOGIN_PER_MINUTE`, `ANALYSIS_PER_MINUTE`, `LAB_PER_MINUTE` | Per-process request limits. Defaults are 12, 90 and 120. |
 
-### Optional Docker setup
+## Docker Compose
 
-The Compose configuration starts the backend only. Its runtime was **not verified** during evaluation. Stop any local server using port 8000 first. Supply distinct persistent keys through the environment or an untracked root `.env` file. Generate a new value separately for each required key in a private terminal.
+The [Compose configuration](docker-compose.yml) builds the [Python 3.12 backend image](backend/Dockerfile), runs Alembic migrations and starts Uvicorn as a non-root user. The host binding is `127.0.0.1:8000`. SQLite data lives in a named volume. Docker runtime verification is pending.
+
+For a fresh disposable run, choose **one** key generation block. If reopening an existing database, supply its original keys from your private secret store. Generating new keys on every restart can break continuity. Keep keys out of Git, screenshots and logs.
+
+**Windows PowerShell**
 
 ```powershell
-py -3.12 -c "import secrets; print(secrets.token_hex(32))"
+$env:RECIPIENT_HMAC_KEY = py -3.12 -c "import secrets; print(secrets.token_hex(32))"
+$env:ANALYSIS_IDEMPOTENCY_KEY = py -3.12 -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Set `RECIPIENT_HMAC_KEY` and `ANALYSIS_IDEMPOTENCY_KEY` before running these commands from the repository root.
+**Linux or macOS**
 
-```powershell
+```bash
+export RECIPIENT_HMAC_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+export ANALYSIS_IDEMPOTENCY_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+```
+
+**Start and inspect** — Run in the same terminal at the repository root.
+
+```bash
 docker compose config --quiet
 docker compose up --build -d
 docker compose ps
 docker compose logs --tail=50 backend
-Invoke-RestMethod http://127.0.0.1:8000/api/ready
 ```
 
-Use `docker compose down` to stop the service and retain the database volume. The default container profile leaves development login disabled. Use the PowerShell quick start for the authenticated walkthrough.
+Check [health](http://127.0.0.1:8000/api/health), [database readiness](http://127.0.0.1:8000/api/ready) and [interactive API documentation](http://127.0.0.1:8000/docs). A healthy process can still have an outdated schema. Check the migration log if readiness returns HTTP 503.
+
+Stop with `docker compose down` to retain the named volume. The default profile leaves development login disabled. For the protected Android walkthrough, stop Compose and use the [PowerShell quick start](#quick-start).
+
+## Direct Python server
+
+After installing dependencies, use one of these blocks from the project root for a local API inspection. They use the ordinary service settings. Use a separate test database if you have an existing environment configured.
+
+**Windows PowerShell**
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m alembic upgrade head
+if ($LASTEXITCODE -ne 0) { throw "Database migration failed" }
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+**Linux or macOS**
+
+```bash
+cd backend
+.venv/bin/python -m alembic upgrade head &&
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+Open `/docs` to see the routes enabled by the current configuration. Stop with **Ctrl+C**. Return to the repository root with `cd ..`.
+
+## Model Execution
+
+### Run the built-in examples
+
+After [installing the Python dependencies](#quick-start), run the following from the repository root. No Android device, Docker service, external model download or separate inference server is required.
+
+```powershell
+Push-Location backend
+.\.venv\Scripts\python.exe -X utf8 -m app.detection_models.demo
+Pop-Location
+```
+
+On Linux or macOS, use `(cd backend && .venv/bin/python -X utf8 -m app.detection_models.demo)`.
+
+The [example runner](backend/app/detection_models/demo.py) prepares synthetic inputs, initializes the models and calls the relevant engine for each case. Each line includes the case, engine, classification, score, evidence sufficiency, reason codes and elapsed milliseconds.
+
+| Example | Observed output | Component score |
+|---|---|---:|
+| Weekly transfer | `FAMILIAR` | 10 |
+| Twenty-fold increase | `UNFAMILIAR_PATTERN` | 80 |
+| Unexpected collect | `UNFAMILIAR_PATTERN` | 80 |
+| Refund message | `SCAM` | 80 |
+| Swapped QR | `QR_REVIEW` | 75 |
+| Receipt amount mismatch | `RECEIPT_INCONSISTENT` | 75 |
+| Personal collector | `COLLECTOR` | 73 |
+| Merchant hub | `MERCHANT_HUB` | 15 |
+| Cold start | `insufficient_evidence` | No score |
+
+Compare the weekly transfer and the twenty-fold increase. The recipient remains familiar, but the amount departs from the prior pattern. Compare the two hubs to see how merchant context changes the interpretation of a high-volume account. The cold-start case has no usable history and produces no familiarity score.
+
+### How the pipeline works
+
+| Stage | Method and purpose |
+|---|---|
+| Normalize | Contract validation and pattern matching parse reviewed text, amounts, UPI identifiers and QR fields. |
+| Interpret | TF-IDF features and logistic regression classify text and intent. Rules compare the stated purpose with the requested money movement. |
+| Compare | Historical medians, median absolute deviation and isolation forests flag unusual amounts and behavior where sufficient history exists. |
+| Link | Shared identifiers and cosine similarity help connect observations. NetworkX breadth-first traversal and connected components organize the incident timeline. |
+| Assess | The contextual scorer combines available evidence, a learned estimate and explicit rules. Grouping limits repeated contributions from related signals. |
+| Verify | SHA-256 checks stored evidence integrity. Ed25519 verifies signed synthetic invoices against the development issuer. Neither establishes settlement. |
+
+The [training module](backend/app/detection_models/training.py) fits and caches the prototype estimators in memory. [metrics.json](metrics.json) contains earlier evaluation summaries. [acceptance.json](acceptance.json) preserves the historical workbook outcomes. Neither file is loaded as model weights. The separate final benchmark uses the frozen validation fixtures.
+
+### Interpret a combined score
+
+The [contextual scorer](backend/app/detection_models/context_score.py) assigns the following relative weights to available signal groups.
+
+| Intent | Social cues | Relationship | Identity | Behavior | Channel | Network |
+|---:|---:|---:|---:|---:|---:|---:|
+| 25 | 20 | 15 | 15 | 10 | 10 | 5 |
+
+The scorer normalizes over available groups. Its initial blend uses 75% of the weighted group score and 25% of the learned estimate when available. Evidence limits and explicit rules can change the result. Missing meaningful evidence yields an unknown result.
+
+| Combined index | Band |
+|---|---|
+| 0–25 | Low |
+| 26–50 | Medium |
+| 51–75 | High |
+| 76–100 | Critical |
+
+These bands apply to the combined prototype index. Individual engines have their own outputs. A score of 80 does not mean an 80% probability of fraud.
 
 ## Operation Guide
 
@@ -318,7 +465,32 @@ Pop-Location
 
 To inspect prediction disagreements directly, run `.\.venv\Scripts\python.exe -m pytest -q tests/test_feature_validation.py tests/test_e2e.py` from the backend directory. The evaluation includes known disagreements and abstentions.
 
+### Full pytest suite and optional checks
+
+From `backend/`, run the following in an activated Python 3.12 environment. The full suite includes the prediction checks, so its result differs from the regression count below.
+
+```bash
+python -m pytest tests/ -v
+```
+
+If installed in a separate review environment, `pytest-cov` and `pip-audit` can collect coverage and dependency findings. These tools are optional. No coverage threshold or audit outcome is claimed here.
+
+```bash
+python -m pytest tests/ --cov=app --cov-report=term-missing --cov-report=html
+python -m pip_audit -r requirements.txt
+```
+
+### Evidence checklist
+
+- Record the branch, commit, operating system, Python version, SDK, emulator or device, and APK checksum.
+- Retain the exact synthetic inputs, model output, test logs, failure counts and latency samples.
+- Capture health and readiness separately. For a Docker run, retain the build and startup logs after removing sensitive values.
+- Verify the saved PDF by reopening it. Record the evidence hash result separately from the preview.
+- Record speech playback in the selected language separately from checking the translated text.
+
 ## Measured Results
+
+The table summarizes the recorded validation run. Running the nine examples above does not repeat the full benchmark.
 
 | Check | Recorded outcome |
 |---|---|
