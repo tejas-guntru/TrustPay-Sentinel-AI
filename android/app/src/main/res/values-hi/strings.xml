@@ -268,4 +268,6 @@
   <string name="additional_42">भुगतान की पुष्टि नहीं</string>
   <string name="additional_43">केवल साक्ष्य। अंतिम निर्णय नहीं।</string>
   <string name="additional_44">जाँच के लिए अंग्रेज़ी, तेलुगु या हिन्दी चुनें।</string>
+  <string-array name="safety_guide"><item>केवल काल्पनिक विवरण दें। पैसे नहीं भेजे जाते।</item><item>विश्लेषण में भुगतान अनुरोध दर्ज करें।</item><item>कारण पढ़ें। कम अंक सुरक्षा की गारंटी नहीं हैं।</item><item>भुगतान से पहले खुद जाँचें। संदेह हो तो सबूत रखें।</item><item>बंद करें</item><item>आगे</item><item>समाप्त</item><item>पीछे</item></string-array>
+  <string name="guide_replay">निर्देश दोबारा देखें</string>
 </resources>

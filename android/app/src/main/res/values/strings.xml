@@ -268,4 +268,6 @@
   <string name="additional_42">Payment unverified</string>
   <string name="additional_43">Evidence only. No final decision.</string>
   <string name="additional_44">Switch to English, Telugu or Hindi for analysis.</string>
+  <string-array name="safety_guide"><item>Use fictional details only. No money moves.</item><item>Open Analyze and enter the payment request.</item><item>Read the reasons. A low score is no guarantee.</item><item>Verify independently before paying. Save evidence if suspicious.</item><item>Close</item><item>Next</item><item>Finish</item><item>Back</item></string-array>
+  <string name="guide_replay">Replay onboarding</string>
 </resources>

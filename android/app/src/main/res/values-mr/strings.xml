@@ -268,4 +268,6 @@
   <string name="additional_42">पेमेंट अपुष्ट</string>
   <string name="additional_43">केवळ पुरावे. अंतिम निर्णय नाही.</string>
   <string name="additional_44">तपासणीसाठी इंग्रजी, तेलुगू किंवा हिंदी निवडा.</string>
+  <string-array name="safety_guide"><item>फक्त काल्पनिक तपशील वापरा. पैसे पाठवले जात नाहीत.</item><item>विश्लेषणात पेमेंट विनंती नोंदवा.</item><item>कारणे वाचा. कमी गुण म्हणजे हमी नाही.</item><item>पैसे देण्यापूर्वी स्वतः तपासा. शंका असल्यास पुरावा ठेवा.</item><item>बंद करा</item><item>पुढे</item><item>समाप्त</item><item>मागे</item></string-array>
+  <string name="guide_replay">मार्गदर्शक पुन्हा पाहा</string>
 </resources>
